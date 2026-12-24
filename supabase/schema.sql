@@ -538,3 +538,33 @@ on conflict (section, name) do nothing;
 insert into public.world_config (key, value)
 values ('passcode_sha256', encode(digest('1120', 'sha256'), 'hex'))
 on conflict (key) do nothing;
+
+-- =============================================================================
+-- 16. Explicit Grants (required for newer Supabase projects)
+--     RLS still enforces every access rule & author-only private letters.
+-- =============================================================================
+grant usage on schema public to authenticated, service_role;
+
+grant select, insert, update, delete on
+  public.profiles,
+  public.categories,
+  public.tags,
+  public.resources,
+  public.resource_tags,
+  public.notes,
+  public.note_tags,
+  public.letters,
+  public.letter_tags,
+  public.bucket_items,
+  public.calendar_events,
+  public.favourites
+to authenticated;
+
+grant all on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to authenticated, service_role;
+grant execute on function public.is_authorized_member() to authenticated, service_role;
+grant execute on function public.can_access_letter(uuid) to authenticated, service_role;
+
+-- Keep server-only passcode config completely inaccessible to client roles
+revoke all on public.world_config from anon, authenticated;
+grant select, insert, update, delete on public.world_config to service_role;

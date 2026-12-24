@@ -119,7 +119,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="mb-4 flex items-center gap-2.5 px-1.5">
         <BrandMark size="sm" />
         <div className="min-w-0">
-          <p className="truncate font-hand text-[1.45rem] font-bold leading-none text-[#4a3f3a]">
+          <p className="truncate pr-1 font-hand text-[1.45rem] font-bold leading-none text-[#4a3f3a]">
             Our Little World
           </p>
           <p className="mt-0.5 text-[10.5px] font-semibold tracking-wide text-[#9a867b]">
