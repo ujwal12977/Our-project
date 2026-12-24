@@ -1,11 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Calendar, Check, ImagePlus, Pencil, Plus, Search, Sparkles, Trash2 } from 'lucide-react'
+import { Calendar, Check, ImagePlus, ListChecks, Pencil, Plus, Search, Sparkles, Trash2, X } from 'lucide-react'
+import { useAuth } from '../contexts/AuthContext'
 import { useData } from '../contexts/DataContext'
 import { useToast } from '../contexts/ToastContext'
 import type { BucketItem, BucketPriority } from '../types'
 import { PRIORITY_META } from '../lib/defaults'
 import { dbGetSignedUrl } from '../lib/repository'
-import { cn, formatNiceDate, isValidHttpUrl, normalizeUrl } from '../lib/utils'
+import {
+  parseDescriptionWithChecklist,
+  serializeDescriptionWithChecklist,
+  type ChecklistEntry,
+} from '../lib/checklist'
+import { cn, formatNiceDate, isValidHttpUrl, normalizeUrl, uid } from '../lib/utils'
 import {
   Badge,
   CategoryPillBar,
@@ -46,6 +52,7 @@ function SignedBucketImage({
 }
 
 export function BucketListPage() {
+  const { userId } = useAuth()
   const {
     bucketItems,
     categories,
@@ -78,6 +85,9 @@ export function BucketListPage() {
   // Form state
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
+  const [checklistItems, setChecklistItems] = useState<ChecklistEntry[]>([])
+  const [newCheckText, setNewCheckText] = useState('')
+  const [inlineDrafts, setInlineDrafts] = useState<Record<string, string>>({})
   const [categoryId, setCategoryId] = useState('')
   const [targetDate, setTargetDate] = useState('')
   const [priority, setPriority] = useState<BucketPriority>('medium')
@@ -91,6 +101,8 @@ export function BucketListPage() {
     setEditing(null)
     setTitle('')
     setDescription('')
+    setChecklistItems([])
+    setNewCheckText('')
     setCategoryId(bucketCategories[0]?.id || '')
     setTargetDate('')
     setPriority('medium')
@@ -101,9 +113,12 @@ export function BucketListPage() {
   }
 
   function openEdit(item: BucketItem) {
+    const parsed = parseDescriptionWithChecklist(item.description)
     setEditing(item)
     setTitle(item.title)
-    setDescription(item.description)
+    setDescription(parsed.note)
+    setChecklistItems(parsed.items)
+    setNewCheckText('')
     setCategoryId(item.category_id || '')
     setTargetDate(item.target_date || '')
     setPriority(item.priority)
@@ -111,6 +126,61 @@ export function BucketListPage() {
     setImagePath(item.image_path)
     setError('')
     setModalOpen(true)
+  }
+
+  function addChecklistDraft() {
+    const raw = newCheckText.trim()
+    if (!raw) return
+    const lines = raw
+      .split(/\r?\n/)
+      .map((l) => l.replace(/^\s*[-*]\s*(?:\[[ xX]\]\s*)?/, '').trim())
+      .filter(Boolean)
+    if (!lines.length) return
+    setChecklistItems((prev) => [
+      ...prev,
+      ...lines.map((text) => ({ id: uid('chk'), text, done: false })),
+    ])
+    setNewCheckText('')
+  }
+
+  async function saveUpdatedChecklist(
+    item: BucketItem,
+    note: string,
+    nextItems: ChecklistEntry[],
+    toastMsg?: string,
+  ) {
+    try {
+      const nextDesc = serializeDescriptionWithChecklist(note, nextItems)
+      const allDone = nextItems.length > 0 && nextItems.every((x) => x.done)
+      const shouldComplete = nextItems.length > 0 ? allDone : item.is_completed
+      await saveBucketItem(
+        {
+          title: item.title,
+          description: nextDesc,
+          category_id: item.category_id,
+          target_date: item.target_date,
+          priority: item.priority,
+          image_url: item.image_url,
+          image_path: item.image_path,
+          is_completed: shouldComplete,
+          completed_at: shouldComplete ? item.completed_at || new Date().toISOString() : null,
+          completed_by: shouldComplete ? item.completed_by || userId : null,
+        },
+        item.id,
+      )
+      if (toastMsg) notify(toastMsg)
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not update checklist', 'error')
+    }
+  }
+
+  async function handleAddInlineItem(item: BucketItem) {
+    const text = (inlineDrafts[item.id] || '').trim()
+    if (!text) return
+    const parsed = parseDescriptionWithChecklist(item.description)
+    const nextItems = [...parsed.items, { id: uid('chk'), text, done: false }]
+    setInlineDrafts((prev) => ({ ...prev, [item.id]: '' }))
+    await saveUpdatedChecklist(item, parsed.note, nextItems, 'Added to checklist ✓')
   }
 
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -144,10 +214,24 @@ export function BucketListPage() {
     setBusy(true)
     setError('')
     try {
+      // Include any pending checklist text typed without pressing Enter
+      const pendingLines = newCheckText
+        .trim()
+        .split(/\r?\n/)
+        .map((l) => l.replace(/^\s*[-*]\s*(?:\[[ xX]\]\s*)?/, '').trim())
+        .filter(Boolean)
+      const finalItems = pendingLines.length
+        ? [...checklistItems, ...pendingLines.map((text) => ({ id: uid('chk'), text, done: false }))]
+        : checklistItems
+      const serialized = serializeDescriptionWithChecklist(description, finalItems)
+      const allDone = finalItems.length > 0 && finalItems.every((x) => x.done)
+      const nextCompleted =
+        finalItems.length > 0 ? allDone : editing?.is_completed || false
+
       await saveBucketItem(
         {
           title: title.trim(),
-          description: description.trim(),
+          description: serialized,
           category_id: categoryId || null,
           target_date: targetDate || null,
           priority,
@@ -157,9 +241,9 @@ export function BucketListPage() {
               : normalizeUrl(imageUrl)
             : null,
           image_path: imagePath,
-          is_completed: editing?.is_completed || false,
-          completed_at: editing?.completed_at || null,
-          completed_by: editing?.completed_by || null,
+          is_completed: nextCompleted,
+          completed_at: nextCompleted ? editing?.completed_at || new Date().toISOString() : null,
+          completed_by: nextCompleted ? editing?.completed_by || userId : null,
         },
         editing?.id,
       )
@@ -204,6 +288,16 @@ export function BucketListPage() {
   const totalCount = bucketItems.length
   const completedCount = bucketItems.filter((b) => b.is_completed).length
   const pct = totalCount ? Math.round((completedCount / totalCount) * 100) : 0
+  const checklistStats = useMemo(() => {
+    let total = 0
+    let done = 0
+    for (const b of bucketItems) {
+      const { items } = parseDescriptionWithChecklist(b.description)
+      total += items.length
+      done += items.filter((i) => i.done).length
+    }
+    return { total, done }
+  }, [bucketItems])
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -252,6 +346,11 @@ export function BucketListPage() {
               {completedCount} of {totalCount} dreams checked off{' '}
               {pct === 100 && totalCount > 0 ? '🎉' : '♡'}
             </h2>
+            {checklistStats.total > 0 && (
+              <p className="mt-0.5 text-xs font-semibold text-[#6b7f62]">
+                ✓ {checklistStats.done} of {checklistStats.total} checklist items done
+              </p>
+            )}
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#c8d4c1] bg-white/80 px-3.5 py-1 text-sm font-bold text-[#4c6044]">
             <Sparkles className="h-4 w-4 text-[#d8a74c]" />
@@ -349,6 +448,8 @@ export function BucketListPage() {
           {filtered.map((item) => {
             const cat = categories.find((c) => c.id === item.category_id)
             const pr = PRIORITY_META[item.priority]
+            const parsed = parseDescriptionWithChecklist(item.description)
+            const subDone = parsed.items.filter((x) => x.done).length
             return (
               <article
                 key={item.id}
@@ -402,11 +503,92 @@ export function BucketListPage() {
                     />
                   </div>
 
-                  {item.description && (
-                    <p className="mt-2 pl-8 text-xs leading-relaxed text-[#6b5c54]">
-                      {item.description}
+                  {parsed.note && (
+                    <p className="mt-2 whitespace-pre-line pl-8 text-xs leading-relaxed text-[#6b5c54]">
+                      {parsed.note}
                     </p>
                   )}
+
+                  {/* Interactive multi-item checklist */}
+                  <div className="mt-2.5 pl-8">
+                    {parsed.items.length > 0 && (
+                      <div className="space-y-1.5 rounded-xl border border-[#efe4d3] bg-[#faf5ec] p-2.5">
+                        <div className="mb-1 flex items-center justify-between text-[10.5px] font-bold text-[#7c6a5f]">
+                          <span className="inline-flex items-center gap-1">
+                            <ListChecks className="h-3.5 w-3.5 text-[#819977]" /> Checklist
+                          </span>
+                          <span>
+                            {subDone}/{parsed.items.length} done
+                          </span>
+                        </div>
+                        {parsed.items.map((chk, idx) => (
+                          <button
+                            key={chk.id}
+                            type="button"
+                            onClick={() => {
+                              const next = parsed.items.map((x, i) =>
+                                i === idx ? { ...x, done: !x.done } : x,
+                              )
+                              const allNowDone = next.every((x) => x.done)
+                              void saveUpdatedChecklist(
+                                item,
+                                parsed.note,
+                                next,
+                                allNowDone && !chk.done ? 'Checklist complete! 🎉' : undefined,
+                              )
+                            }}
+                            className="flex w-full items-start gap-2 rounded-lg px-1 py-0.5 text-left text-xs transition hover:bg-white/75"
+                          >
+                            <span
+                              className={cn(
+                                'mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition',
+                                chk.done
+                                  ? 'border-[#7a9670] bg-[#9eb095] text-white'
+                                  : 'border-[#cfb9a1] bg-white',
+                              )}
+                            >
+                              {chk.done && <Check className="h-3 w-3 stroke-[3]" />}
+                            </span>
+                            <span
+                              className={cn(
+                                'flex-1 leading-snug text-[#4f423c]',
+                                chk.done && 'line-through opacity-60',
+                              )}
+                            >
+                              {chk.text}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Quick inline add checklist item */}
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault()
+                        void handleAddInlineItem(item)
+                      }}
+                      className="mt-2 flex items-center gap-1.5"
+                    >
+                      <input
+                        type="text"
+                        value={inlineDrafts[item.id] || ''}
+                        onChange={(e) =>
+                          setInlineDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
+                        }
+                        placeholder="+ Add checklist item..."
+                        className="w-full rounded-lg border border-dashed border-[#dcc9b3] bg-[#fffdf9] px-2.5 py-1 text-[11.5px] text-[#4a3f3a] placeholder:text-[#a8988f] focus:border-[#c98289] focus:outline-none"
+                      />
+                      {(inlineDrafts[item.id] || '').trim() && (
+                        <button
+                          type="submit"
+                          className="shrink-0 rounded-lg bg-[#9eb095] px-2 py-1 text-[11px] font-bold text-white hover:bg-[#84997a]"
+                        >
+                          Add
+                        </button>
+                      )}
+                    </form>
+                  </div>
 
                   <div className="mt-3 flex flex-wrap items-center gap-1.5 pl-8">
                     <AuthorPill authorId={item.created_by} prefix="by" />
@@ -535,10 +717,105 @@ export function BucketListPage() {
           </div>
           <div>
             <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#87766e]">
-              Description
+              Checklist Items (multiple checkboxes in this list)
+            </label>
+            <div className="space-y-2 rounded-2xl border border-[#e6d9c7] bg-[#faf4ea] p-3">
+              {checklistItems.length > 0 && (
+                <ul className="space-y-1.5">
+                  {checklistItems.map((chk) => (
+                    <li
+                      key={chk.id}
+                      className="flex items-center gap-2 rounded-xl border border-[#efe4d3] bg-white px-2.5 py-1.5"
+                    >
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setChecklistItems((prev) =>
+                            prev.map((x) => (x.id === chk.id ? { ...x, done: !x.done } : x)),
+                          )
+                        }
+                        className={cn(
+                          'flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded border transition',
+                          chk.done
+                            ? 'border-[#7a9670] bg-[#9eb095] text-white'
+                            : 'border-[#cfb9a1] bg-[#fffdf9]',
+                        )}
+                        aria-label={chk.done ? 'Mark unchecked' : 'Mark checked'}
+                      >
+                        {chk.done && <Check className="h-3 w-3 stroke-[3]" />}
+                      </button>
+                      <input
+                        type="text"
+                        value={chk.text}
+                        onChange={(e) =>
+                          setChecklistItems((prev) =>
+                            prev.map((x) => (x.id === chk.id ? { ...x, text: e.target.value } : x)),
+                          )
+                        }
+                        className={cn(
+                          'flex-1 bg-transparent text-xs text-[#4a3f3a] outline-none',
+                          chk.done && 'line-through opacity-60',
+                        )}
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setChecklistItems((prev) => prev.filter((x) => x.id !== chk.id))
+                        }
+                        className="rounded-full p-0.5 text-[#a06a6a] hover:bg-[#fdf2f1]"
+                        aria-label="Remove checklist item"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={newCheckText}
+                  onChange={(e) => setNewCheckText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      addChecklistDraft()
+                    }
+                  }}
+                  onPaste={(e) => {
+                    const pasted = e.clipboardData.getData('text')
+                    if (!pasted.includes('\n')) return
+                    e.preventDefault()
+                    const lines = pasted
+                      .split(/\r?\n/)
+                      .map((l) => l.replace(/^\s*[-*]\s*(?:\[[ xX]\]\s*)?/, '').trim())
+                      .filter(Boolean)
+                    if (lines.length) {
+                      setChecklistItems((prev) => [
+                        ...prev,
+                        ...lines.map((text) => ({ id: uid('chk'), text, done: false })),
+                      ])
+                    }
+                  }}
+                  placeholder="Type an item & press Enter (paste multiple lines too!)"
+                  className="scrap-input py-2 text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={addChecklistDraft}
+                  className="shrink-0 rounded-xl bg-[#9eb095] px-3 py-2 text-xs font-bold text-white hover:bg-[#84997a]"
+                >
+                  + Add
+                </button>
+              </div>
+            </div>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#87766e]">
+              Notes (optional)
             </label>
             <textarea
-              rows={3}
+              rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Little details, where to go, what to bring..."
