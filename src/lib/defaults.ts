@@ -4,8 +4,8 @@ export const DEFAULT_PROFILES: Profile[] = [
   {
     id: 'local-partner-1',
     slot: 1,
-    display_name: import.meta.env.VITE_PARTNER_1_LABEL || 'Person 1',
-    nickname: 'Partner A',
+    display_name: import.meta.env.VITE_PARTNER_1_LABEL || 'Suvii',
+    nickname: 'Suvii',
     avatar_emoji: '🌸',
     color_theme: 'rose',
     bio: 'Collecting quiet mornings, good books & little notes.',
@@ -15,8 +15,8 @@ export const DEFAULT_PROFILES: Profile[] = [
   {
     id: 'local-partner-2',
     slot: 2,
-    display_name: import.meta.env.VITE_PARTNER_2_LABEL || 'Person 2',
-    nickname: 'Partner B',
+    display_name: import.meta.env.VITE_PARTNER_2_LABEL || 'Uvii',
+    nickname: 'Uvii',
     avatar_emoji: '🌿',
     color_theme: 'sage',
     bio: 'Saving study gems, inside jokes & plans for later.',

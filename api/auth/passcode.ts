@@ -107,8 +107,8 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       slot,
       display_name:
         slot === 1
-          ? process.env.VITE_PARTNER_1_LABEL || 'Person 1'
-          : process.env.VITE_PARTNER_2_LABEL || 'Person 2',
+          ? process.env.VITE_PARTNER_1_LABEL || 'Suvii'
+          : process.env.VITE_PARTNER_2_LABEL || 'Uvii',
       avatar_emoji: slot === 1 ? '🌸' : '🌿',
       color_theme: slot === 1 ? 'rose' : 'sage',
     },

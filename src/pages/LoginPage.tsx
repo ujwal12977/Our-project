@@ -97,7 +97,7 @@ export function LoginPage() {
                     )}
                   >
                     <span className="text-2xl">{p1?.avatar_emoji || '🌸'}</span>
-                    <span className="text-xs font-bold">{p1?.display_name || 'Person 1'}</span>
+                    <span className="text-xs font-bold">{p1?.display_name || 'Suvii'}</span>
                   </button>
                   <button
                     type="button"
@@ -110,7 +110,7 @@ export function LoginPage() {
                     )}
                   >
                     <span className="text-2xl">{p2?.avatar_emoji || '🌿'}</span>
-                    <span className="text-xs font-bold">{p2?.display_name || 'Person 2'}</span>
+                    <span className="text-xs font-bold">{p2?.display_name || 'Uvii'}</span>
                   </button>
                 </div>
               </div>
