@@ -13,11 +13,10 @@ import {
 import { useAuth } from '../contexts/AuthContext'
 import { useData } from '../contexts/DataContext'
 import { useToast } from '../contexts/ToastContext'
-import { EVENT_TYPES, TONE_STYLES } from '../lib/defaults'
-import { cn, daysUntil, formatNiceDate, formatRelativeDate, getNextOccurrence } from '../lib/utils'
+import { EVENT_TYPES } from '../lib/defaults'
+import { cn, daysUntil, formatNiceDate, getNextOccurrence } from '../lib/utils'
 import { DaisyDoodle, LeafSprig } from '../components/Doodles'
 import { PrimaryButton, SoftButton } from '../components/ui'
-import { AuthorPill } from '../components/AuthorPill'
 
 export function DashboardPage() {
   const { profile, isLocalPreview } = useAuth()
@@ -29,13 +28,11 @@ export function DashboardPage() {
     favourites,
     openQuickAdd,
     setRandomMemoryOpen,
-    getCategory,
     loadSampleInPreview,
   } = useData()
   const { notify } = useToast()
   const navigate = useNavigate()
   const [searchTerm, setSearchTerm] = useState('')
-
   const [todayFormatted] = useState(() => format(new Date(), 'EEEE, MMMM d, yyyy'))
 
   const totalItems =
@@ -44,65 +41,6 @@ export function DashboardPage() {
     bucketItems.length +
     calendarEvents.length
 
-  // Recently added across all sections
-  const recentItems = useMemo(() => {
-    const items: {
-      id: string
-      title: string
-      subtitle: string
-      kind: string
-      emoji: string
-      date: string
-      href: string
-      authorId: string
-      tone: 'rose' | 'sage' | 'honey' | 'lavender' | 'sky' | 'beige'
-    }[] = []
-
-    for (const n of notes) {
-      items.push({
-        id: `n-${n.id}`,
-        title: n.title,
-        subtitle: n.content.slice(0, 80) || getCategory(n.category_id)?.name || 'Note',
-        kind: n.space === 'random' ? 'Random Stuff' : 'Note',
-        emoji: n.space === 'random' ? '🧺' : '📝',
-        date: n.updated_at || n.created_at,
-        href: n.space === 'random' ? '/random' : '/notes',
-        authorId: n.created_by,
-        tone: n.space === 'random' ? 'honey' : 'rose',
-      })
-    }
-    for (const r of resources) {
-      if (r.section !== 'study' && r.section !== 'websites') continue
-      items.push({
-        id: `r-${r.id}`,
-        title: r.title,
-        subtitle: r.description.slice(0, 80) || r.url || 'Saved resource',
-        kind: r.section === 'study' ? 'Study' : 'Website',
-        emoji: r.section === 'study' ? '📚' : '🌐',
-        date: r.created_at,
-        href: `/${r.section}`,
-        authorId: r.created_by,
-        tone: r.section === 'study' ? 'sage' : 'beige',
-      })
-    }
-    for (const b of bucketItems) {
-      items.push({
-        id: `b-${b.id}`,
-        title: b.title,
-        subtitle: b.is_completed ? 'Completed together! ✨' : b.description.slice(0, 80) || 'Bucket list dream',
-        kind: 'Bucket List',
-        emoji: b.is_completed ? '🎉' : '✨',
-        date: b.updated_at || b.created_at,
-        href: '/bucket-list',
-        authorId: b.created_by,
-        tone: 'sage',
-      })
-    }
-
-    return items.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6)
-  }, [notes, resources, bucketItems, getCategory])
-
-  // Favourites resolved
   const favCards = useMemo(() => {
     const out: { id: string; title: string; kind: string; emoji: string; href: string }[] = []
     for (const f of favourites) {
@@ -125,7 +63,6 @@ export function DashboardPage() {
     return out.slice(0, 5)
   }, [favourites, notes, resources, bucketItems, calendarEvents])
 
-  // Upcoming dates
   const upcomingEvents = useMemo(() => {
     return calendarEvents
       .map((ev) => {
@@ -138,6 +75,81 @@ export function DashboardPage() {
   }, [calendarEvents])
 
   const completedBucket = bucketItems.filter((b) => b.is_completed).length
+
+  const shortcuts = [
+    {
+      to: '/notes',
+      emoji: '📝',
+      label: 'Notes',
+      sub: 'Movies, songs, thoughts & reminders',
+      count: notes.filter((n) => n.space === 'notes').length,
+      tone: 'bg-[#fdf2f1] border-[#ecc9c7]',
+    },
+    {
+      to: '/bucket-list',
+      emoji: '✨',
+      label: 'Bucket List',
+      sub: bucketItems.length ? `${completedBucket}/${bucketItems.length} dreams checked off` : 'Dreams & checklists together',
+      count: bucketItems.length,
+      tone: 'bg-[#e4edf2] border-[#c5d7e2]',
+    },
+    {
+      to: '/calendar',
+      emoji: '📅',
+      label: 'Calendar',
+      sub: 'Birthdays, anniversaries & plans',
+      count: calendarEvents.length,
+      tone: 'bg-[#f5e2d7] border-[#e6c5b3]',
+    },
+    {
+      to: '/study',
+      emoji: '📚',
+      label: 'Study Corner',
+      sub: 'Quick-click study resources',
+      count: resources.filter((r) => r.section === 'study').length,
+      tone: 'bg-[#e4eae0] border-[#c8d4c1]',
+    },
+    {
+      to: '/websites',
+      emoji: '🌐',
+      label: 'Websites',
+      sub: 'Saved sites & handy tools',
+      count: resources.filter((r) => r.section === 'websites').length,
+      tone: 'bg-[#faf0d7] border-[#ead5a1]',
+    },
+    {
+      to: '/random',
+      emoji: '🧺',
+      label: 'Random Stuff',
+      sub: 'Inside jokes, quotes & lists',
+      count: notes.filter((n) => n.space === 'random').length,
+      tone: 'bg-[#eee8f5] border-[#d6cbe6]',
+    },
+    {
+      to: '/favourites',
+      emoji: '💗',
+      label: 'Favourites',
+      sub: 'Everything you hearted',
+      count: favCards.length ? favourites.length : 0,
+      tone: 'bg-[#fdf2f1] border-[#e6c2c0]',
+    },
+    {
+      to: '/timeline',
+      emoji: '🕰️',
+      label: 'Timeline',
+      sub: 'Our story in order',
+      count: undefined,
+      tone: 'bg-[#f6eee2] border-[#dfd0ba]',
+    },
+    {
+      to: '/settings',
+      emoji: '⚙️',
+      label: 'Settings',
+      sub: 'Profile, passcode & backups',
+      count: undefined,
+      tone: 'bg-[#f2f6ef] border-[#cbd8c4]',
+    },
+  ]
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault()
@@ -201,9 +213,6 @@ export function DashboardPage() {
               <Shuffle className="h-4 w-4 text-[#b86f76]" />
               Random Memory
             </SoftButton>
-            <SoftButton onClick={() => navigate('/bucket-list')}>
-              ✨ Bucket List
-            </SoftButton>
           </div>
         </div>
       </section>
@@ -233,208 +242,144 @@ export function DashboardPage() {
         </div>
       )}
 
-      {/* Cozy Corner Shortcuts */}
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        {[
-          { to: '/notes', emoji: '📝', label: 'Notes', count: notes.filter((n) => n.space === 'notes').length, tone: 'bg-[#fdf2f1] border-[#ecc9c7]' },
-          { to: '/study', emoji: '📚', label: 'Study', count: resources.filter((r) => r.section === 'study').length, tone: 'bg-[#e4eae0] border-[#c8d4c1]' },
-          { to: '/websites', emoji: '🌐', label: 'Websites', count: resources.filter((r) => r.section === 'websites').length, tone: 'bg-[#faf0d7] border-[#ead5a1]' },
-          { to: '/random', emoji: '🧺', label: 'Random Stuff', count: notes.filter((n) => n.space === 'random').length, tone: 'bg-[#eee8f5] border-[#d6cbe6]' },
-          { to: '/bucket-list', emoji: '✨', label: 'Bucket List', count: bucketItems.length, sub: bucketItems.length ? `${completedBucket}/${bucketItems.length} done` : undefined, tone: 'bg-[#e4edf2] border-[#c5d7e2]' },
-          { to: '/calendar', emoji: '📅', label: 'Calendar', count: calendarEvents.length, tone: 'bg-[#f5e2d7] border-[#e6c5b3]' },
-        ].map((tile) => (
-          <Link
-            key={tile.to}
-            to={tile.to}
-            className={cn(
-              'scrap-card-interactive flex flex-col justify-between rounded-2xl border p-3.5 shadow-sm transition',
-              tile.tone,
-            )}
-          >
-            <div className="flex items-start justify-between">
-              <span className="text-2xl">{tile.emoji}</span>
-              <span className="rounded-full bg-white/75 px-2 py-0.5 text-[11px] font-bold text-[#5b4d46]">
-                {tile.count}
-              </span>
-            </div>
-            <div className="mt-3">
-              <p className="text-sm font-bold text-[#4a3f3a]">{tile.label}</p>
-              {tile.sub && <p className="text-[11px] font-semibold text-[#75645b]">{tile.sub}</p>}
-            </div>
-          </Link>
-        ))}
+      {/* Tab Shortcuts */}
+      <section>
+        <div className="mb-3.5 flex items-baseline justify-between">
+          <h2 className="font-hand text-3xl font-bold leading-none text-[#4a3f3a]">
+            Quick Shortcuts
+          </h2>
+          <p className="text-xs text-[#8c786e]">Jump right into any corner</p>
+        </div>
+        <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3">
+          {shortcuts.map((tile) => (
+            <Link
+              key={tile.to}
+              to={tile.to}
+              className={cn(
+                'scrap-card-interactive group flex flex-col justify-between rounded-2xl border p-4 shadow-sm transition sm:p-5',
+                tile.tone,
+              )}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-2xl sm:text-3xl">{tile.emoji}</span>
+                {typeof tile.count === 'number' ? (
+                  <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-[11px] font-bold text-[#5b4d46]">
+                    {tile.count}
+                  </span>
+                ) : (
+                  <ArrowRight className="h-4 w-4 text-[#8c786e] transition group-hover:translate-x-0.5 group-hover:text-[#4a3f3a]" />
+                )}
+              </div>
+              <div className="mt-4">
+                <p className="font-serif-warm text-lg font-semibold leading-tight text-[#4a3f3a]">
+                  {tile.label}
+                </p>
+                <p className="mt-0.5 text-xs text-[#6f5f57]">{tile.sub}</p>
+              </div>
+            </Link>
+          ))}
+        </div>
       </section>
 
-      {/* Main Two-Column Scrapbook Grid */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        {/* Recently Added */}
-        <section className="scrap-card p-5 sm:p-6 lg:col-span-2">
-          <div className="mb-4 flex items-center justify-between">
-            <div>
-              <h2 className="font-hand text-3xl font-bold leading-none text-[#4a3f3a]">
-                Recently Added
-              </h2>
-              <p className="mt-0.5 text-xs text-[#87766e]">The latest pages tucked into our scrapbook</p>
-            </div>
-            <Link
-              to="/timeline"
-              className="inline-flex items-center gap-1 text-xs font-bold text-[#b86f76] hover:underline"
-            >
-              Timeline <ArrowRight className="h-3.5 w-3.5" />
+      {/* Upcoming Dates & Favourites */}
+      <div className="grid gap-6 md:grid-cols-2">
+        <section className="scrap-card relative p-5 sm:p-6">
+          <span
+            className="washi-tape washi-honey pointer-events-none absolute -top-2.5 right-6 w-16 rotate-3"
+            aria-hidden="true"
+          />
+          <div className="mb-3.5 flex items-center justify-between">
+            <h2 className="font-hand text-[1.9rem] font-bold leading-none text-[#4a3f3a]">
+              Upcoming Dates
+            </h2>
+            <Link to="/calendar" className="text-xs font-bold text-[#b86f76] hover:underline">
+              Calendar
             </Link>
           </div>
-
-          {recentItems.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[#e3d2bc] bg-[#fdf8f1] px-5 py-10 text-center">
-              <p className="text-3xl">📓</p>
-              <p className="mt-2 font-hand text-2xl font-bold text-[#4a3f3a]">Nothing added yet</p>
-              <p className="mt-1 text-xs text-[#7f6e65]">
-                Tap Quick Add to save your first note, link, or bucket-list dream.
-              </p>
+          {upcomingEvents.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-[#e3d2bc] bg-[#fdf8f1] p-5 text-center text-xs text-[#7f6e65]">
+              No upcoming dates saved yet.
+              <button
+                type="button"
+                onClick={() => openQuickAdd('event')}
+                className="mt-1 block w-full font-bold text-[#b86f76] hover:underline"
+              >
+                + Add a birthday or anniversary
+              </button>
             </div>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2">
-              {recentItems.map((item) => {
-                const s = TONE_STYLES[item.tone]
+            <ul className="space-y-2.5">
+              {upcomingEvents.map(({ event, nextDate, days }) => {
+                const meta = EVENT_TYPES.find((t) => t.value === event.event_type)
                 return (
-                  <Link
-                    key={item.id}
-                    to={item.href}
-                    className="group rounded-2xl border border-[#efe4d3] bg-[#fffdf9] p-4 transition hover:-translate-y-0.5 hover:border-[#e6c2c0] hover:shadow-paper"
+                  <li
+                    key={event.id}
+                    className="flex items-start justify-between gap-2.5 rounded-xl border border-[#f0e6d8] bg-[#fffdf9] p-3"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={cn(
-                          'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-bold',
-                          s.bg,
-                          s.text,
-                          s.border,
-                        )}
-                      >
-                        {item.emoji} {item.kind}
-                      </span>
-                      <span className="text-[10.5px] text-[#9b897f]">
-                        {formatRelativeDate(item.date)}
-                      </span>
+                    <div className="flex min-w-0 items-start gap-2.5">
+                      <span className="text-lg">{meta?.icon || '📅'}</span>
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-bold text-[#4a3f3a]">{event.title}</p>
+                        <p className="text-[11px] text-[#8c786e]">
+                          {formatNiceDate(nextDate.toISOString().slice(0, 10))}
+                          {event.location ? ` · ${event.location}` : ''}
+                        </p>
+                      </div>
                     </div>
-                    <h3 className="mt-2.5 line-clamp-1 font-serif-warm text-[15.5px] font-semibold text-[#4a3f3a] group-hover:text-[#9f545c]">
-                      {item.title}
-                    </h3>
-                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#7c6b63]">
-                      {item.subtitle}
-                    </p>
-                    <div className="mt-2.5 flex items-center justify-between gap-2">
-                      <AuthorPill authorId={item.authorId} prefix="by" />
-                    </div>
-                  </Link>
+                    <span
+                      className={cn(
+                        'shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold',
+                        days === 0
+                          ? 'bg-[#f4dfde] text-[#8e4b52]'
+                          : days <= 7
+                            ? 'bg-[#faf0d7] text-[#8c6724]'
+                            : 'bg-[#e4eae0] text-[#4c6044]',
+                      )}
+                    >
+                      {days === 0 ? 'Today!' : days === 1 ? 'Tomorrow' : `${days}d`}
+                    </span>
+                  </li>
                 )
               })}
-            </div>
+            </ul>
           )}
         </section>
 
-        {/* Right Column: Upcoming Dates & Favourites */}
-        <div className="space-y-6">
-          {/* Upcoming Dates */}
-          <section className="scrap-card relative p-5">
-            <span
-              className="washi-tape washi-honey pointer-events-none absolute -top-2.5 right-6 w-16 rotate-3"
-              aria-hidden="true"
-            />
-            <div className="mb-3.5 flex items-center justify-between">
-              <h2 className="font-hand text-[1.75rem] font-bold leading-none text-[#4a3f3a]">
-                Upcoming Dates
-              </h2>
-              <Link to="/calendar" className="text-xs font-bold text-[#b86f76] hover:underline">
-                Calendar
-              </Link>
-            </div>
-            {upcomingEvents.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[#e3d2bc] bg-[#fdf8f1] p-4 text-center text-xs text-[#7f6e65]">
-                No upcoming dates saved yet.
-                <button
-                  type="button"
-                  onClick={() => openQuickAdd('event')}
-                  className="mt-1 block w-full font-bold text-[#b86f76] hover:underline"
-                >
-                  + Add a birthday or anniversary
-                </button>
-              </div>
-            ) : (
-              <ul className="space-y-2.5">
-                {upcomingEvents.map(({ event, nextDate, days }) => {
-                  const meta = EVENT_TYPES.find((t) => t.value === event.event_type)
-                  return (
-                    <li
-                      key={event.id}
-                      className="flex items-start justify-between gap-2.5 rounded-xl border border-[#f0e6d8] bg-[#fffdf9] p-3"
-                    >
-                      <div className="flex min-w-0 items-start gap-2.5">
-                        <span className="text-lg">{meta?.icon || '📅'}</span>
-                        <div className="min-w-0">
-                          <p className="truncate text-xs font-bold text-[#4a3f3a]">{event.title}</p>
-                          <p className="text-[11px] text-[#8c786e]">
-                            {formatNiceDate(nextDate.toISOString().slice(0, 10))}
-                            {event.location ? ` · ${event.location}` : ''}
-                          </p>
-                        </div>
-                      </div>
-                      <span
-                        className={cn(
-                          'shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold',
-                          days === 0
-                            ? 'bg-[#f4dfde] text-[#8e4b52]'
-                            : days <= 7
-                              ? 'bg-[#faf0d7] text-[#8c6724]'
-                              : 'bg-[#e4eae0] text-[#4c6044]',
-                        )}
-                      >
-                        {days === 0 ? 'Today!' : days === 1 ? 'Tomorrow' : `${days}d`}
-                      </span>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-          </section>
-
-          {/* Favourites */}
-          <section className="scrap-card p-5">
-            <div className="mb-3.5 flex items-center justify-between">
-              <h2 className="flex items-center gap-1.5 font-hand text-[1.75rem] font-bold leading-none text-[#4a3f3a]">
-                <Heart className="h-4.5 w-4.5 fill-[#d99b9b] text-[#c98289]" />
-                Favourites
-              </h2>
-              <Link to="/favourites" className="text-xs font-bold text-[#b86f76] hover:underline">
-                View all
-              </Link>
-            </div>
-            {favCards.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-[#e3d2bc] bg-[#fdf8f1] p-4 text-center text-xs text-[#7f6e65]">
-                Tap the little heart on any note, letter, or link to keep it close here ♡
-              </p>
-            ) : (
-              <ul className="space-y-2">
-                {favCards.map((fav) => (
-                  <li key={fav.id}>
-                    <Link
-                      to={fav.href}
-                      className="flex items-center gap-2.5 rounded-xl border border-[#f0e6d8] bg-[#fffdf9] px-3 py-2.5 text-xs transition hover:border-[#e6c2c0] hover:bg-[#fdf2f1]"
-                    >
-                      <span>{fav.emoji}</span>
-                      <span className="min-w-0 flex-1 truncate font-bold text-[#4a3f3a]">
-                        {fav.title}
-                      </span>
-                      <span className="shrink-0 capitalize text-[10.5px] text-[#9b897f]">
-                        {fav.kind}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </div>
+        <section className="scrap-card p-5 sm:p-6">
+          <div className="mb-3.5 flex items-center justify-between">
+            <h2 className="flex items-center gap-1.5 font-hand text-[1.9rem] font-bold leading-none text-[#4a3f3a]">
+              <Heart className="h-4.5 w-4.5 fill-[#d99b9b] text-[#c98289]" />
+              Favourites
+            </h2>
+            <Link to="/favourites" className="text-xs font-bold text-[#b86f76] hover:underline">
+              View all
+            </Link>
+          </div>
+          {favCards.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-[#e3d2bc] bg-[#fdf8f1] p-5 text-center text-xs text-[#7f6e65]">
+              Tap the little heart on any note, link, or dream to keep it close here ♡
+            </p>
+          ) : (
+            <ul className="space-y-2">
+              {favCards.map((fav) => (
+                <li key={fav.id}>
+                  <Link
+                    to={fav.href}
+                    className="flex items-center gap-2.5 rounded-xl border border-[#f0e6d8] bg-[#fffdf9] px-3 py-2.5 text-xs transition hover:border-[#e6c2c0] hover:bg-[#fdf2f1]"
+                  >
+                    <span>{fav.emoji}</span>
+                    <span className="min-w-0 flex-1 truncate font-bold text-[#4a3f3a]">
+                      {fav.title}
+                    </span>
+                    <span className="shrink-0 capitalize text-[10.5px] text-[#9b897f]">
+                      {fav.kind}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
     </div>
   )
