@@ -134,19 +134,21 @@ export function ResourcesPage({ section }: { section: ResourceSection }) {
     }
   }
 
-  async function handleCardClick(item: ResourceItem) {
-    if (item.url) {
-      window.open(normalizeUrl(item.url), '_blank', 'noopener,noreferrer')
+  async function handleAttachmentClick(item: ResourceItem) {
+    if (!item.attachment_path) {
+      setEditing(item)
+      setModalOpen(true)
       return
     }
-    if (item.attachment_path) {
-      const signed = await dbGetSignedUrl(item.attachment_path)
-      if (signed) {
-        window.open(signed, '_blank', 'noopener,noreferrer')
-        return
+    const signed = await dbGetSignedUrl(item.attachment_path)
+    if (signed) {
+      const opened = window.open(signed, '_blank', 'noopener,noreferrer')
+      if (!opened) {
+        window.location.assign(signed)
       }
+      return
     }
-    notify('No link saved for this card yet — click Edit to add one.', 'info')
+    notify('Could not open file link. Try editing this card.', 'info')
   }
 
   return (
@@ -264,34 +266,39 @@ export function ResourcesPage({ section }: { section: ResourceSection }) {
           {filtered.map((item) => {
             const cat = categories.find((c) => c.id === item.category_id)
             const s = cat ? TONE_STYLES[cat.color] : TONE_STYLES.beige
-            const clickable = Boolean(item.url || item.attachment_path)
+            const resolvedHref = item.url?.trim() ? normalizeUrl(item.url) : null
             return (
               <article
                 key={item.id}
-                role={clickable ? 'link' : undefined}
-                tabIndex={clickable ? 0 : undefined}
-                title={item.url ? `Open ${item.title}` : item.title}
-                onClick={() => void handleCardClick(item)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
-                    void handleCardClick(item)
-                  }
+                onClick={() => {
+                  if (!resolvedHref) void handleAttachmentClick(item)
                 }}
                 className={cn(
                   'scrap-card scrap-card-interactive group relative flex min-h-[138px] flex-col justify-between p-5 transition',
-                  clickable && 'cursor-pointer focus:outline-none focus:ring-3 focus:ring-[#d99b9b]/35',
+                  'cursor-pointer',
                 )}
               >
+                {/* Native full-card anchor so browsers never block opening the website */}
+                {resolvedHref && (
+                  <a
+                    href={resolvedHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Open ${item.title}`}
+                    title={`Open ${item.title}`}
+                    className="absolute inset-0 z-10 rounded-[1.25rem] focus:outline-none focus:ring-3 focus:ring-[#d99b9b]/45"
+                  />
+                )}
+
                 <span
                   className={cn(
-                    'washi-tape pointer-events-none absolute -top-2 left-5 h-3.5 w-14 -rotate-2 opacity-70',
+                    'washi-tape pointer-events-none absolute -top-2 left-5 z-20 h-3.5 w-14 -rotate-2 opacity-70',
                     s.washi,
                   )}
                   aria-hidden="true"
                 />
 
-                <div className="flex items-start justify-between gap-2">
+                <div className="relative flex items-start justify-between gap-2">
                   <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                     {cat ? (
                       <Badge tone={cat.color}>
@@ -300,13 +307,16 @@ export function ResourcesPage({ section }: { section: ResourceSection }) {
                     ) : (
                       <Badge tone="beige">{meta.emoji} Uncategorized</Badge>
                     )}
-                    {!item.url && item.attachment_name && (
+                    {!resolvedHref && item.attachment_name && (
                       <Badge tone="sky">
                         <Paperclip className="h-3 w-3" /> File
                       </Badge>
                     )}
+                    {!resolvedHref && !item.attachment_name && (
+                      <Badge tone="honey">No link — click to add</Badge>
+                    )}
                   </div>
-                  <div onClick={(e) => e.stopPropagation()} className="shrink-0">
+                  <div onClick={(e) => e.stopPropagation()} className="relative z-20 shrink-0">
                     <FavouriteButton
                       active={isFavourite('resource', item.id)}
                       onClick={() => void toggleFavourite('resource', item.id)}
@@ -314,12 +324,12 @@ export function ResourcesPage({ section }: { section: ResourceSection }) {
                   </div>
                 </div>
 
-                <h3 className="my-3 font-serif-warm text-[1.18rem] font-semibold leading-snug text-[#4a3f3a] transition group-hover:text-[#9e4f56]">
+                <h3 className="relative my-3 font-serif-warm text-[1.18rem] font-semibold leading-snug text-[#4a3f3a] transition group-hover:text-[#9e4f56]">
                   {item.title}
                 </h3>
 
                 <div
-                  className="flex items-center justify-between gap-2 border-t border-[#f0e6d8] pt-2.5"
+                  className="relative z-20 flex items-center justify-between gap-2 border-t border-[#f0e6d8] pt-2.5"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <AuthorPill authorId={item.created_by} prefix="by" />
