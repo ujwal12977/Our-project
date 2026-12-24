@@ -63,7 +63,7 @@ function ProtectedApp() {
         <Routes>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/study" element={<ResourcesPage section="study" />} />
-          <Route path="/reading" element={<ResourcesPage section="reading" />} />
+          <Route path="/reading" element={<Navigate to="/" replace />} />
           <Route path="/websites" element={<ResourcesPage section="websites" />} />
           <Route path="/drive" element={<ResourcesPage section="drive" />} />
           <Route path="/notes" element={<NotesPage space="notes" />} />

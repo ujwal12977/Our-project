@@ -258,7 +258,7 @@ export function DashboardPage() {
           { to: '/notes', emoji: '📝', label: 'Notes', count: notes.filter((n) => n.space === 'notes').length, tone: 'bg-[#fdf2f1] border-[#ecc9c7]' },
           { to: '/letters', emoji: '💌', label: 'Letters', count: letters.length, tone: 'bg-[#eee8f5] border-[#d6cbe6]' },
           { to: '/study', emoji: '📚', label: 'Study', count: resources.filter((r) => r.section === 'study').length, tone: 'bg-[#e4eae0] border-[#c8d4c1]' },
-          { to: '/reading', emoji: '📖', label: 'Reading', count: resources.filter((r) => r.section === 'reading').length, tone: 'bg-[#faf0d7] border-[#ead5a1]' },
+          { to: '/websites', emoji: '🌐', label: 'Websites', count: resources.filter((r) => r.section === 'websites').length, tone: 'bg-[#faf0d7] border-[#ead5a1]' },
           { to: '/bucket-list', emoji: '✨', label: 'Bucket List', count: bucketItems.length, sub: bucketItems.length ? `${completedBucket}/${bucketItems.length} done` : undefined, tone: 'bg-[#e4edf2] border-[#c5d7e2]' },
           { to: '/drive', emoji: '☁️', label: 'Drive', count: resources.filter((r) => r.section === 'drive').length, tone: 'bg-[#f5e2d7] border-[#e6c5b3]' },
         ].map((tile) => (

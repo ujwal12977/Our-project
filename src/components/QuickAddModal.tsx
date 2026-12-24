@@ -234,7 +234,6 @@ function QuickAddInner({
                 className="scrap-input"
               >
                 <option value="study">📚 Study Corner</option>
-                <option value="reading">📖 Reading Corner</option>
                 <option value="websites">🌐 Websites & Resources</option>
                 <option value="drive">☁️ Google Drive</option>
               </select>

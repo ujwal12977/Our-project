@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import {
-  BookOpen,
   CalendarDays,
   CheckSquare,
   Clock,
@@ -61,7 +60,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     { to: '/bucket-list', label: 'Bucket List', icon: CheckSquare, count: bucketItems.filter((b) => !b.is_completed).length, group: 'main' },
     { to: '/calendar', label: 'Calendar', icon: CalendarDays, count: calendarEvents.length, group: 'main' },
     { to: '/study', label: 'Study Corner', icon: GraduationCap, count: resources.filter((r) => r.section === 'study').length, group: 'keep' },
-    { to: '/reading', label: 'Reading Corner', icon: BookOpen, count: resources.filter((r) => r.section === 'reading').length, group: 'keep' },
     { to: '/websites', label: 'Websites', icon: Globe, count: resources.filter((r) => r.section === 'websites').length, group: 'keep' },
     { to: '/drive', label: 'Google Drive', icon: Cloud, count: resources.filter((r) => r.section === 'drive').length, group: 'keep' },
     { to: '/random', label: 'Random Stuff', icon: Sparkles, count: notes.filter((n) => n.space === 'random').length, group: 'keep' },
