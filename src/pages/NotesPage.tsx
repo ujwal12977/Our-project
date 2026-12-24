@@ -17,11 +17,13 @@ import {
   SoftButton,
 } from '../components/ui'
 import { NoteFormModal } from '../components/NoteFormModal'
+import { AuthorPill } from '../components/AuthorPill'
 
 export function NotesPage({ space = 'notes' }: { space?: 'notes' | 'random' }) {
   const {
     notes,
     categories,
+    profiles,
     saveNote,
     deleteNote,
     addCategory,
@@ -43,6 +45,7 @@ export function NotesPage({ space = 'notes' }: { space?: 'notes' | 'random' }) {
   )
 
   const [activeCategory, setActiveCategory] = useState('all')
+  const [authorFilter, setAuthorFilter] = useState('all')
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState<'updated' | 'newest' | 'az' | 'favs'>('updated')
   const [modalOpen, setModalOpen] = useState(false)
@@ -63,6 +66,7 @@ export function NotesPage({ space = 'notes' }: { space?: 'notes' | 'random' }) {
     const q = search.trim().toLowerCase()
     const list = spaceNotes.filter((n) => {
       if (activeCategory !== 'all' && n.category_id !== activeCategory) return false
+      if (authorFilter !== 'all' && n.created_by !== authorFilter) return false
       if (sort === 'favs' && !isFavourite('note', n.id)) return false
       if (!q) return true
       return (
@@ -77,7 +81,7 @@ export function NotesPage({ space = 'notes' }: { space?: 'notes' | 'random' }) {
       if (sort === 'newest') return b.created_at.localeCompare(a.created_at)
       return (b.updated_at || b.created_at).localeCompare(a.updated_at || a.created_at)
     })
-  }, [spaceNotes, activeCategory, search, sort, isFavourite])
+  }, [spaceNotes, activeCategory, authorFilter, search, sort, isFavourite])
 
   async function handleTogglePin(note: NoteItem) {
     try {
@@ -153,6 +157,21 @@ export function NotesPage({ space = 'notes' }: { space?: 'notes' | 'random' }) {
             className="scrap-input pl-10"
           />
         </div>
+        {profiles.length > 0 && (
+          <select
+            value={authorFilter}
+            onChange={(e) => setAuthorFilter(e.target.value)}
+            className="scrap-input sm:w-44"
+            aria-label="Filter notes by author"
+          >
+            <option value="all">By: Everyone</option>
+            {profiles.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.avatar_emoji} {p.display_name}
+              </option>
+            ))}
+          </select>
+        )}
         <select
           value={sort}
           onChange={(e) => setSort(e.target.value as typeof sort)}
@@ -263,10 +282,13 @@ export function NotesPage({ space = 'notes' }: { space?: 'notes' | 'random' }) {
                   </div>
                 )}
 
-                <div className="mt-4 flex items-center justify-between border-t border-black/5 pt-2.5">
-                  <span className="text-[11px] text-[#8c786e]">
-                    {getAuthorName(note.created_by)} · {formatRelativeDate(note.updated_at || note.created_at)}
-                  </span>
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-black/5 pt-2.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <AuthorPill authorId={note.created_by} prefix="by" className="bg-white/75 border-black/5" />
+                    <span className="text-[10.5px] text-[#8c786e]">
+                      {formatRelativeDate(note.updated_at || note.created_at)}
+                    </span>
+                  </div>
                   <div
                     className="flex items-center gap-1 opacity-80 transition group-hover:opacity-100"
                     onClick={(e) => e.stopPropagation()}

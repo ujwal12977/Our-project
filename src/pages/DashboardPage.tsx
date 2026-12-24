@@ -17,6 +17,7 @@ import { EVENT_TYPES, TONE_STYLES } from '../lib/defaults'
 import { cn, daysUntil, formatNiceDate, formatRelativeDate, getNextOccurrence, stripHtml } from '../lib/utils'
 import { DaisyDoodle, LeafSprig } from '../components/Doodles'
 import { PrimaryButton, SoftButton } from '../components/ui'
+import { AuthorPill } from '../components/AuthorPill'
 
 export function DashboardPage() {
   const { profile, isLocalPreview } = useAuth()
@@ -52,6 +53,7 @@ export function DashboardPage() {
       emoji: string
       date: string
       href: string
+      authorId: string
       tone: 'rose' | 'sage' | 'honey' | 'lavender' | 'sky' | 'beige'
     }[] = []
 
@@ -64,6 +66,7 @@ export function DashboardPage() {
         emoji: n.space === 'random' ? '🧺' : '📝',
         date: n.updated_at || n.created_at,
         href: n.space === 'random' ? '/random' : '/notes',
+        authorId: n.created_by,
         tone: n.space === 'random' ? 'honey' : 'rose',
       })
     }
@@ -76,6 +79,7 @@ export function DashboardPage() {
         emoji: '💌',
         date: l.created_at,
         href: '/letters',
+        authorId: l.created_by,
         tone: 'lavender',
       })
     }
@@ -95,6 +99,7 @@ export function DashboardPage() {
         emoji: r.section === 'study' ? '📚' : r.section === 'reading' ? '📖' : r.section === 'drive' ? '☁️' : '🌐',
         date: r.created_at,
         href: `/${r.section}`,
+        authorId: r.created_by,
         tone: r.section === 'study' ? 'sage' : r.section === 'drive' ? 'sky' : 'beige',
       })
     }
@@ -107,6 +112,7 @@ export function DashboardPage() {
         emoji: b.is_completed ? '🎉' : '✨',
         date: b.updated_at || b.created_at,
         href: '/bucket-list',
+        authorId: b.created_by,
         tone: 'sage',
       })
     }
@@ -336,6 +342,9 @@ export function DashboardPage() {
                     <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#7c6b63]">
                       {item.subtitle}
                     </p>
+                    <div className="mt-2.5 flex items-center justify-between gap-2">
+                      <AuthorPill authorId={item.authorId} prefix="by" />
+                    </div>
                   </Link>
                 )
               })}

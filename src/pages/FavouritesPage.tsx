@@ -5,6 +5,7 @@ import { useData } from '../contexts/DataContext'
 import type { ColorTone, FavouriteItemType } from '../types'
 import { cn, formatNiceDate, stripHtml } from '../lib/utils'
 import { Badge, EmptyState, FavouriteButton, SectionHeader } from '../components/ui'
+import { AuthorPill } from '../components/AuthorPill'
 
 interface ResolvedFav {
   favId: string
@@ -17,6 +18,7 @@ interface ResolvedFav {
   emoji: string
   tone: ColorTone
   href: string
+  authorId: string
 }
 
 export function FavouritesPage() {
@@ -49,6 +51,7 @@ export function FavouritesPage() {
             emoji: n.space === 'random' ? '🧺' : '📝',
             tone: 'rose',
             href: n.space === 'random' ? '/random' : '/notes',
+            authorId: n.created_by,
           })
         }
       } else if (f.item_type === 'letter') {
@@ -65,6 +68,7 @@ export function FavouritesPage() {
             emoji: '💌',
             tone: 'lavender',
             href: '/letters',
+            authorId: l.created_by,
           })
         }
       } else if (f.item_type === 'resource') {
@@ -88,6 +92,7 @@ export function FavouritesPage() {
             emoji: r.section === 'drive' ? '☁️' : r.section === 'reading' ? '📖' : '🔗',
             tone: r.section === 'study' ? 'sage' : 'sky',
             href: `/${r.section}`,
+            authorId: r.created_by,
           })
         }
       } else if (f.item_type === 'bucket_item') {
@@ -104,6 +109,7 @@ export function FavouritesPage() {
             emoji: '✨',
             tone: 'honey',
             href: '/bucket-list',
+            authorId: b.created_by,
           })
         }
       } else if (f.item_type === 'calendar_event') {
@@ -120,6 +126,7 @@ export function FavouritesPage() {
             emoji: '📅',
             tone: e.color,
             href: '/calendar',
+            authorId: e.created_by,
           })
         }
       }
@@ -201,8 +208,11 @@ export function FavouritesPage() {
                   </p>
                 )}
               </div>
-              <div className="mt-4 flex items-center justify-between border-t border-[#f0e6d8] pt-3">
-                <span className="text-[11px] text-[#9b897f]">{formatNiceDate(item.date)}</span>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#f0e6d8] pt-3">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <AuthorPill authorId={item.authorId} prefix="by" />
+                  <span className="text-[11px] text-[#9b897f]">{formatNiceDate(item.date)}</span>
+                </div>
                 <Link
                   to={item.href}
                   className="inline-flex items-center gap-1 text-xs font-bold text-[#b86f76] hover:underline"

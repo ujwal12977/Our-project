@@ -7,6 +7,7 @@ import type { FavouriteItemType, TimelineEntry } from '../types'
 import { TONE_STYLES } from '../lib/defaults'
 import { cn, formatNiceDate, stripHtml } from '../lib/utils'
 import { Badge, EmptyState, SectionHeader } from '../components/ui'
+import { AuthorPill } from '../components/AuthorPill'
 
 const KIND_FILTERS: { id: 'all' | FavouriteItemType; label: string; emoji: string }[] = [
   { id: 'all', label: 'Everything', emoji: '✨' },
@@ -18,7 +19,7 @@ const KIND_FILTERS: { id: 'all' | FavouriteItemType; label: string; emoji: strin
 ]
 
 export function TimelinePage() {
-  const { notes, letters, resources, bucketItems, calendarEvents, getAuthorName } = useData()
+  const { notes, letters, resources, bucketItems, calendarEvents } = useData()
   const [filter, setFilter] = useState<'all' | FavouriteItemType>('all')
 
   const entries = useMemo<TimelineEntry[]>(() => {
@@ -191,9 +192,12 @@ export function TimelinePage() {
                             </span>
                           )}
                         </div>
-                        <span className="text-[11px] font-medium text-[#9b897f]">
-                          {formatNiceDate(item.date)} · {getAuthorName(item.authorId)}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <AuthorPill authorId={item.authorId} prefix="by" />
+                          <span className="text-[11px] font-medium text-[#9b897f]">
+                            {formatNiceDate(item.date)}
+                          </span>
+                        </div>
                       </div>
                       <h3 className="mt-2 font-serif-warm text-lg font-semibold text-[#4a3f3a]">
                         {item.title}

@@ -18,6 +18,7 @@ import {
   SectionHeader,
   SoftButton,
 } from '../components/ui'
+import { AuthorPill } from '../components/AuthorPill'
 
 function SignedBucketImage({
   item,
@@ -48,6 +49,7 @@ export function BucketListPage() {
   const {
     bucketItems,
     categories,
+    profiles,
     saveBucketItem,
     toggleBucketComplete,
     deleteBucketItem,
@@ -66,6 +68,7 @@ export function BucketListPage() {
 
   const [activeCategory, setActiveCategory] = useState('all')
   const [statusFilter, setStatusFilter] = useState<'all' | 'todo' | 'done'>('all')
+  const [authorFilter, setAuthorFilter] = useState('all')
   const [search, setSearch] = useState('')
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<BucketItem | null>(null)
@@ -209,6 +212,7 @@ export function BucketListPage() {
         if (activeCategory !== 'all' && b.category_id !== activeCategory) return false
         if (statusFilter === 'todo' && b.is_completed) return false
         if (statusFilter === 'done' && !b.is_completed) return false
+        if (authorFilter !== 'all' && b.created_by !== authorFilter) return false
         if (!q) return true
         return b.title.toLowerCase().includes(q) || b.description.toLowerCase().includes(q)
       })
@@ -216,7 +220,7 @@ export function BucketListPage() {
         if (a.is_completed !== b.is_completed) return a.is_completed ? 1 : -1
         return b.created_at.localeCompare(a.created_at)
       })
-  }, [bucketItems, activeCategory, statusFilter, search])
+  }, [bucketItems, activeCategory, statusFilter, authorFilter, search])
 
   return (
     <div>
@@ -274,7 +278,7 @@ export function BucketListPage() {
             className="scrap-input pl-10"
           />
         </div>
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           {(
             [
               { id: 'all', label: 'All' },
@@ -296,6 +300,21 @@ export function BucketListPage() {
               {s.label}
             </button>
           ))}
+          {profiles.length > 0 && (
+            <select
+              value={authorFilter}
+              onChange={(e) => setAuthorFilter(e.target.value)}
+              aria-label="Filter by who added it"
+              className="scrap-input w-auto py-1.5 text-xs font-semibold"
+            >
+              <option value="all">Added by: Everyone</option>
+              {profiles.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.avatar_emoji} {p.display_name}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
       </div>
 
@@ -390,6 +409,7 @@ export function BucketListPage() {
                   )}
 
                   <div className="mt-3 flex flex-wrap items-center gap-1.5 pl-8">
+                    <AuthorPill authorId={item.created_by} prefix="by" />
                     {cat && (
                       <Badge tone={cat.color}>
                         {cat.icon} {cat.name}
@@ -406,9 +426,14 @@ export function BucketListPage() {
                   </div>
 
                   <div className="mt-auto flex items-center justify-between border-t border-[#f0e6d8] pl-1 pt-3 text-[11px] text-[#8c786e]">
-                    <span className="inline-flex items-center gap-1">
+                    <span className="inline-flex flex-wrap items-center gap-1">
                       {item.is_completed && item.completed_at ? (
-                        <>🎉 Done {formatNiceDate(item.completed_at)}</>
+                        <>
+                          🎉 Done {formatNiceDate(item.completed_at)}
+                          {item.completed_by && (
+                            <AuthorPill authorId={item.completed_by} className="py-0 text-[9.5px]" />
+                          )}
+                        </>
                       ) : item.target_date ? (
                         <>
                           <Calendar className="h-3 w-3" /> {formatNiceDate(item.target_date)}

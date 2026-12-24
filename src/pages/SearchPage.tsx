@@ -5,6 +5,7 @@ import { useData } from '../contexts/DataContext'
 import type { ColorTone } from '../types'
 import { formatNiceDate, stripHtml } from '../lib/utils'
 import { Badge, EmptyState, SectionHeader } from '../components/ui'
+import { AuthorPill } from '../components/AuthorPill'
 
 interface SearchHit {
   id: string
@@ -15,6 +16,7 @@ interface SearchHit {
   tone: ColorTone
   href: string
   date: string
+  authorId: string
   isPrivate?: boolean
 }
 
@@ -41,6 +43,7 @@ export function SearchPage() {
           tone: 'rose',
           href: n.space === 'random' ? '/random' : '/notes',
           date: n.updated_at || n.created_at,
+          authorId: n.created_by,
         })
       }
     }
@@ -57,6 +60,7 @@ export function SearchPage() {
           tone: 'lavender',
           href: '/letters',
           date: l.written_date,
+          authorId: l.created_by,
           isPrivate: l.visibility === 'private',
         })
       }
@@ -81,6 +85,7 @@ export function SearchPage() {
           tone: r.section === 'study' ? 'sage' : 'sky',
           href: `/${r.section}`,
           date: r.created_at,
+          authorId: r.created_by,
         })
       }
     }
@@ -96,6 +101,7 @@ export function SearchPage() {
           tone: 'honey',
           href: '/bucket-list',
           date: b.created_at,
+          authorId: b.created_by,
         })
       }
     }
@@ -111,6 +117,7 @@ export function SearchPage() {
           tone: e.color,
           href: '/calendar',
           date: e.event_date,
+          authorId: e.created_by,
         })
       }
     }
@@ -185,7 +192,10 @@ export function SearchPage() {
                     {h.excerpt}
                   </p>
                 )}
-                <p className="mt-2.5 text-[11px] text-[#9b897f]">{formatNiceDate(h.date)}</p>
+                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  <AuthorPill authorId={h.authorId} prefix="by" />
+                  <span className="text-[11px] text-[#9b897f]">{formatNiceDate(h.date)}</span>
+                </div>
               </Link>
             ))}
           </div>

@@ -34,6 +34,7 @@ import {
   SectionHeader,
   SoftButton,
 } from '../components/ui'
+import { AuthorPill } from '../components/AuthorPill'
 
 export function CalendarPage() {
   const { calendarEvents, saveEvent, deleteEvent, isFavourite, toggleFavourite } = useData()
@@ -384,21 +385,24 @@ export function CalendarPage() {
                           </span>
                         )}
                       </div>
-                      <div className="mt-2.5 flex justify-end gap-1">
-                        <button
-                          type="button"
-                          onClick={() => openEdit(ev)}
-                          className="rounded-full bg-white/75 px-2.5 py-1 text-[11px] font-bold text-[#5b4d46] hover:bg-white"
-                        >
-                          <Pencil className="inline h-3 w-3" /> Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setToDelete(ev)}
-                          className="rounded-full bg-white/75 px-2.5 py-1 text-[11px] font-bold text-[#9e4f56] hover:bg-white"
-                        >
-                          <Trash2 className="inline h-3 w-3" /> Delete
-                        </button>
+                      <div className="mt-2.5 flex items-center justify-between gap-2">
+                        <AuthorPill authorId={ev.created_by} prefix="by" className="bg-white/75 border-black/10" />
+                        <div className="flex gap-1">
+                          <button
+                            type="button"
+                            onClick={() => openEdit(ev)}
+                            className="rounded-full bg-white/75 px-2.5 py-1 text-[11px] font-bold text-[#5b4d46] hover:bg-white"
+                          >
+                            <Pencil className="inline h-3 w-3" /> Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setToDelete(ev)}
+                            className="rounded-full bg-white/75 px-2.5 py-1 text-[11px] font-bold text-[#9e4f56] hover:bg-white"
+                          >
+                            <Trash2 className="inline h-3 w-3" /> Delete
+                          </button>
+                        </div>
                       </div>
                     </li>
                   )

@@ -31,6 +31,7 @@ import {
   SectionHeader,
 } from '../components/ui'
 import { ResourceFormModal } from '../components/ResourceFormModal'
+import { AuthorPill } from '../components/AuthorPill'
 
 const SECTION_META: Record<
   ResourceSection,
@@ -74,12 +75,12 @@ export function ResourcesPage({ section }: { section: ResourceSection }) {
   const {
     resources,
     categories,
+    profiles,
     deleteResource,
     addCategory,
     deleteCategory,
     isFavourite,
     toggleFavourite,
-    getAuthorName,
   } = useData()
   const { notify } = useToast()
 
@@ -94,6 +95,7 @@ export function ResourcesPage({ section }: { section: ResourceSection }) {
   )
 
   const [activeCategory, setActiveCategory] = useState('all')
+  const [authorFilter, setAuthorFilter] = useState('all')
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState<'newest' | 'oldest' | 'az' | 'favs'>('newest')
   const [modalOpen, setModalOpen] = useState(false)
@@ -113,6 +115,7 @@ export function ResourcesPage({ section }: { section: ResourceSection }) {
     const q = search.trim().toLowerCase()
     const list = sectionItems.filter((item) => {
       if (activeCategory !== 'all' && item.category_id !== activeCategory) return false
+      if (authorFilter !== 'all' && item.created_by !== authorFilter) return false
       if (sort === 'favs' && !isFavourite('resource', item.id)) return false
       if (!q) return true
       return (
@@ -127,7 +130,7 @@ export function ResourcesPage({ section }: { section: ResourceSection }) {
       if (sort === 'az') return a.title.localeCompare(b.title)
       return b.created_at.localeCompare(a.created_at)
     })
-  }, [sectionItems, activeCategory, search, sort, isFavourite])
+  }, [sectionItems, activeCategory, authorFilter, search, sort, isFavourite])
 
   async function handleDelete() {
     if (!toDelete) return
@@ -194,6 +197,21 @@ export function ResourcesPage({ section }: { section: ResourceSection }) {
             className="scrap-input pl-10"
           />
         </div>
+        {profiles.length > 0 && (
+          <select
+            value={authorFilter}
+            onChange={(e) => setAuthorFilter(e.target.value)}
+            className="scrap-input sm:w-44"
+            aria-label="Filter resources by author"
+          >
+            <option value="all">By: Everyone</option>
+            {profiles.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.avatar_emoji} {p.display_name}
+              </option>
+            ))}
+          </select>
+        )}
         <select
           value={sort}
           onChange={(e) => setSort(e.target.value as typeof sort)}
@@ -332,11 +350,12 @@ export function ResourcesPage({ section }: { section: ResourceSection }) {
                   )}
                 </div>
 
-                <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#f0e6d8] pt-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-[11px] text-[#9a887d]">
-                      {getAuthorName(item.created_by)} · {formatNiceDate(item.created_at)}
-                    </p>
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#f0e6d8] pt-3">
+                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                    <AuthorPill authorId={item.created_by} prefix="by" />
+                    <span className="truncate text-[10.5px] text-[#9a887d]">
+                      {formatNiceDate(item.created_at)}
+                    </span>
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5">
                     {item.url && (
