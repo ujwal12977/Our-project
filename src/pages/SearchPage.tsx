@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowUpRight, Lock, Search } from 'lucide-react'
 import { useData } from '../contexts/DataContext'
 import type { ColorTone } from '../types'
-import { formatNiceDate, stripHtml } from '../lib/utils'
+import { formatNiceDate } from '../lib/utils'
 import { Badge, EmptyState, SectionHeader } from '../components/ui'
 import { AuthorPill } from '../components/AuthorPill'
 
@@ -23,7 +23,7 @@ interface SearchHit {
 export function SearchPage() {
   const [params, setParams] = useSearchParams()
   const query = params.get('q') || ''
-  const { notes, letters, resources, bucketItems, calendarEvents, getCategory } = useData()
+  const { notes, resources, bucketItems, calendarEvents, getCategory } = useData()
 
   const hits = useMemo<SearchHit[]>(() => {
     const q = query.trim().toLowerCase()
@@ -47,25 +47,8 @@ export function SearchPage() {
         })
       }
     }
-    for (const l of letters) {
-      const text = l.body_text || stripHtml(l.body_html)
-      const hay = `${l.title} ${text} ${l.tags.join(' ')}`.toLowerCase()
-      if (hay.includes(q)) {
-        out.push({
-          id: `l-${l.id}`,
-          title: l.title,
-          excerpt: text.slice(0, 150),
-          kind: 'Letters',
-          emoji: '💌',
-          tone: 'lavender',
-          href: '/letters',
-          date: l.written_date,
-          authorId: l.created_by,
-          isPrivate: l.visibility === 'private',
-        })
-      }
-    }
     for (const r of resources) {
+      if (r.section !== 'study' && r.section !== 'websites') continue
       const catName = getCategory(r.category_id)?.name || ''
       const hay = `${r.title} ${r.description} ${r.url || ''} ${r.tags.join(' ')} ${catName}`.toLowerCase()
       if (hay.includes(q)) {
@@ -73,15 +56,8 @@ export function SearchPage() {
           id: `r-${r.id}`,
           title: r.title,
           excerpt: r.description || r.url || '',
-          kind:
-            r.section === 'study'
-              ? 'Study Corner'
-              : r.section === 'reading'
-                ? 'Reading Corner'
-                : r.section === 'drive'
-                  ? 'Google Drive'
-                  : 'Websites',
-          emoji: r.section === 'drive' ? '☁️' : r.section === 'study' ? '📚' : r.section === 'reading' ? '📖' : '🌐',
+          kind: r.section === 'study' ? 'Study Corner' : 'Websites',
+          emoji: r.section === 'study' ? '📚' : '🌐',
           tone: r.section === 'study' ? 'sage' : 'sky',
           href: `/${r.section}`,
           date: r.created_at,
@@ -122,7 +98,7 @@ export function SearchPage() {
       }
     }
     return out
-  }, [query, notes, letters, resources, bucketItems, calendarEvents, getCategory])
+  }, [query, notes, resources, bucketItems, calendarEvents, getCategory])
 
   return (
     <div>

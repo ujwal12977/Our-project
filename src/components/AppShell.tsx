@@ -4,8 +4,6 @@ import {
   CalendarDays,
   CheckSquare,
   Clock,
-  Cloud,
-  Feather,
   Globe,
   GraduationCap,
   Heart,
@@ -40,7 +38,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const {
     resources,
     notes,
-    letters,
     bucketItems,
     calendarEvents,
     favourites,
@@ -56,12 +53,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const navItems: NavItem[] = [
     { to: '/', label: 'Home', icon: Home, group: 'main' },
     { to: '/notes', label: 'Notes', icon: StickyNote, count: notes.filter((n) => n.space === 'notes').length, group: 'main' },
-    { to: '/letters', label: 'Letters & Words', icon: Feather, count: letters.length, group: 'main' },
     { to: '/bucket-list', label: 'Bucket List', icon: CheckSquare, count: bucketItems.filter((b) => !b.is_completed).length, group: 'main' },
     { to: '/calendar', label: 'Calendar', icon: CalendarDays, count: calendarEvents.length, group: 'main' },
     { to: '/study', label: 'Study Corner', icon: GraduationCap, count: resources.filter((r) => r.section === 'study').length, group: 'keep' },
     { to: '/websites', label: 'Websites', icon: Globe, count: resources.filter((r) => r.section === 'websites').length, group: 'keep' },
-    { to: '/drive', label: 'Google Drive', icon: Cloud, count: resources.filter((r) => r.section === 'drive').length, group: 'keep' },
     { to: '/random', label: 'Random Stuff', icon: Sparkles, count: notes.filter((n) => n.space === 'random').length, group: 'keep' },
     { to: '/favourites', label: 'Favourites', icon: Heart, count: favourites.length, group: 'more' },
     { to: '/timeline', label: 'Timeline', icon: Clock, group: 'more' },
@@ -324,7 +319,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {[
           { to: '/', label: 'Home', icon: Home },
           { to: '/notes', label: 'Notes', icon: StickyNote },
-          { to: '/letters', label: 'Letters', icon: Feather },
+          { to: '/study', label: 'Study', icon: GraduationCap },
           { to: '/bucket-list', label: 'Bucket', icon: CheckSquare },
           { to: '/calendar', label: 'Dates', icon: CalendarDays },
         ].map(({ to, label, icon: Icon }) => (

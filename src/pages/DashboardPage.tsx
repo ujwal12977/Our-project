@@ -14,7 +14,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { useData } from '../contexts/DataContext'
 import { useToast } from '../contexts/ToastContext'
 import { EVENT_TYPES, TONE_STYLES } from '../lib/defaults'
-import { cn, daysUntil, formatNiceDate, formatRelativeDate, getNextOccurrence, stripHtml } from '../lib/utils'
+import { cn, daysUntil, formatNiceDate, formatRelativeDate, getNextOccurrence } from '../lib/utils'
 import { DaisyDoodle, LeafSprig } from '../components/Doodles'
 import { PrimaryButton, SoftButton } from '../components/ui'
 import { AuthorPill } from '../components/AuthorPill'
@@ -24,13 +24,11 @@ export function DashboardPage() {
   const {
     resources,
     notes,
-    letters,
     bucketItems,
     calendarEvents,
     favourites,
     openQuickAdd,
     setRandomMemoryOpen,
-    getAuthorName,
     getCategory,
     loadSampleInPreview,
   } = useData()
@@ -41,7 +39,10 @@ export function DashboardPage() {
   const [todayFormatted] = useState(() => format(new Date(), 'EEEE, MMMM d, yyyy'))
 
   const totalItems =
-    resources.length + notes.length + letters.length + bucketItems.length + calendarEvents.length
+    resources.filter((r) => r.section === 'study' || r.section === 'websites').length +
+    notes.length +
+    bucketItems.length +
+    calendarEvents.length
 
   // Recently added across all sections
   const recentItems = useMemo(() => {
@@ -70,37 +71,18 @@ export function DashboardPage() {
         tone: n.space === 'random' ? 'honey' : 'rose',
       })
     }
-    for (const l of letters) {
-      items.push({
-        id: `l-${l.id}`,
-        title: l.title,
-        subtitle: (l.body_text || stripHtml(l.body_html)).slice(0, 80) || 'A letter',
-        kind: l.visibility === 'private' ? 'Private Letter' : 'Letter',
-        emoji: '💌',
-        date: l.created_at,
-        href: '/letters',
-        authorId: l.created_by,
-        tone: 'lavender',
-      })
-    }
     for (const r of resources) {
+      if (r.section !== 'study' && r.section !== 'websites') continue
       items.push({
         id: `r-${r.id}`,
         title: r.title,
         subtitle: r.description.slice(0, 80) || r.url || 'Saved resource',
-        kind:
-          r.section === 'study'
-            ? 'Study'
-            : r.section === 'reading'
-              ? 'Reading'
-              : r.section === 'drive'
-                ? 'Drive'
-                : 'Website',
-        emoji: r.section === 'study' ? '📚' : r.section === 'reading' ? '📖' : r.section === 'drive' ? '☁️' : '🌐',
+        kind: r.section === 'study' ? 'Study' : 'Website',
+        emoji: r.section === 'study' ? '📚' : '🌐',
         date: r.created_at,
         href: `/${r.section}`,
         authorId: r.created_by,
-        tone: r.section === 'study' ? 'sage' : r.section === 'drive' ? 'sky' : 'beige',
+        tone: r.section === 'study' ? 'sage' : 'beige',
       })
     }
     for (const b of bucketItems) {
@@ -118,7 +100,7 @@ export function DashboardPage() {
     }
 
     return items.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6)
-  }, [notes, letters, resources, bucketItems, getCategory])
+  }, [notes, resources, bucketItems, getCategory])
 
   // Favourites resolved
   const favCards = useMemo(() => {
@@ -127,12 +109,11 @@ export function DashboardPage() {
       if (f.item_type === 'note') {
         const n = notes.find((x) => x.id === f.item_id)
         if (n) out.push({ id: f.id, title: n.title, kind: n.space === 'random' ? 'Random' : 'Note', emoji: '📝', href: n.space === 'random' ? '/random' : '/notes' })
-      } else if (f.item_type === 'letter') {
-        const l = letters.find((x) => x.id === f.item_id)
-        if (l) out.push({ id: f.id, title: l.title, kind: 'Letter', emoji: '💌', href: '/letters' })
       } else if (f.item_type === 'resource') {
         const r = resources.find((x) => x.id === f.item_id)
-        if (r) out.push({ id: f.id, title: r.title, kind: r.section, emoji: r.section === 'drive' ? '☁️' : '🔗', href: `/${r.section}` })
+        if (r && (r.section === 'study' || r.section === 'websites')) {
+          out.push({ id: f.id, title: r.title, kind: r.section, emoji: r.section === 'study' ? '📚' : '🌐', href: `/${r.section}` })
+        }
       } else if (f.item_type === 'bucket_item') {
         const b = bucketItems.find((x) => x.id === f.item_id)
         if (b) out.push({ id: f.id, title: b.title, kind: 'Bucket List', emoji: '✨', href: '/bucket-list' })
@@ -142,7 +123,7 @@ export function DashboardPage() {
       }
     }
     return out.slice(0, 5)
-  }, [favourites, notes, letters, resources, bucketItems, calendarEvents])
+  }, [favourites, notes, resources, bucketItems, calendarEvents])
 
   // Upcoming dates
   const upcomingEvents = useMemo(() => {
@@ -189,7 +170,7 @@ export function DashboardPage() {
             </h1>
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#6f5f57] sm:text-[15px]">
               Hi {profile?.avatar_emoji} <strong>{profile?.display_name || 'friend'}</strong> — one
-              cozy corner for our study links, notes, letters, bucket list, and every small thing
+              cozy corner for our study links, notes, websites, bucket list, and every small thing
               worth keeping.
             </p>
           </div>
@@ -200,7 +181,7 @@ export function DashboardPage() {
               type="search"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search notes, letters, study links, bucket list, dates..."
+              placeholder="Search notes, study links, websites, bucket list, dates..."
               className="w-full rounded-full border-[1.5px] border-[#e6d9c7] bg-[#fffdf9]/95 py-3 pl-11 pr-24 text-sm text-[#4a3f3a] shadow-sm placeholder:text-[#a8988f] focus:border-[#d99b9b] focus:outline-none focus:ring-3 focus:ring-[#d99b9b]/20"
             />
             <button
@@ -220,8 +201,8 @@ export function DashboardPage() {
               <Shuffle className="h-4 w-4 text-[#b86f76]" />
               Random Memory
             </SoftButton>
-            <SoftButton onClick={() => navigate('/letters')}>
-              💌 Write a Letter
+            <SoftButton onClick={() => navigate('/bucket-list')}>
+              ✨ Bucket List
             </SoftButton>
           </div>
         </div>
@@ -256,11 +237,11 @@ export function DashboardPage() {
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {[
           { to: '/notes', emoji: '📝', label: 'Notes', count: notes.filter((n) => n.space === 'notes').length, tone: 'bg-[#fdf2f1] border-[#ecc9c7]' },
-          { to: '/letters', emoji: '💌', label: 'Letters', count: letters.length, tone: 'bg-[#eee8f5] border-[#d6cbe6]' },
           { to: '/study', emoji: '📚', label: 'Study', count: resources.filter((r) => r.section === 'study').length, tone: 'bg-[#e4eae0] border-[#c8d4c1]' },
           { to: '/websites', emoji: '🌐', label: 'Websites', count: resources.filter((r) => r.section === 'websites').length, tone: 'bg-[#faf0d7] border-[#ead5a1]' },
+          { to: '/random', emoji: '🧺', label: 'Random Stuff', count: notes.filter((n) => n.space === 'random').length, tone: 'bg-[#eee8f5] border-[#d6cbe6]' },
           { to: '/bucket-list', emoji: '✨', label: 'Bucket List', count: bucketItems.length, sub: bucketItems.length ? `${completedBucket}/${bucketItems.length} done` : undefined, tone: 'bg-[#e4edf2] border-[#c5d7e2]' },
-          { to: '/drive', emoji: '☁️', label: 'Drive', count: resources.filter((r) => r.section === 'drive').length, tone: 'bg-[#f5e2d7] border-[#e6c5b3]' },
+          { to: '/calendar', emoji: '📅', label: 'Calendar', count: calendarEvents.length, tone: 'bg-[#f5e2d7] border-[#e6c5b3]' },
         ].map((tile) => (
           <Link
             key={tile.to}
@@ -308,7 +289,7 @@ export function DashboardPage() {
               <p className="text-3xl">📓</p>
               <p className="mt-2 font-hand text-2xl font-bold text-[#4a3f3a]">Nothing added yet</p>
               <p className="mt-1 text-xs text-[#7f6e65]">
-                Tap Quick Add to save your first note, letter, or study link.
+                Tap Quick Add to save your first note, link, or bucket-list dream.
               </p>
             </div>
           ) : (
@@ -451,11 +432,6 @@ export function DashboardPage() {
                   </li>
                 ))}
               </ul>
-            )}
-            {letters.length > 0 && (
-              <p className="mt-3 text-center text-[11px] text-[#9b897f]">
-                Latest letter by {getAuthorName(letters[0].created_by)}
-              </p>
             )}
           </section>
         </div>

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowRight, Shuffle, Sparkles } from 'lucide-react'
 import { useData } from '../contexts/DataContext'
-import { formatNiceDate, stripHtml } from '../lib/utils'
+import { formatNiceDate } from '../lib/utils'
 import { Modal, PrimaryButton, SoftButton } from './ui'
 import { DaisyDoodle } from './Doodles'
 
@@ -109,7 +109,6 @@ export function RandomMemoryModal() {
     randomMemoryOpen,
     setRandomMemoryOpen,
     notes,
-    letters,
     bucketItems,
     calendarEvents,
     resources,
@@ -129,19 +128,6 @@ export function RandomMemoryModal() {
         author: getAuthorName(n.created_by),
         href: n.space === 'random' ? '/random' : '/notes',
         tone: 'bg-[#fdf2f1] border-[#ecc9c7]',
-      })
-    }
-    for (const l of letters) {
-      list.push({
-        id: `letter-${l.id}`,
-        kindLabel: l.visibility === 'private' ? 'Private Letter' : 'Letter',
-        emoji: '💌',
-        title: l.title,
-        excerpt: (l.body_text || stripHtml(l.body_html)).slice(0, 260),
-        date: l.written_date || l.created_at,
-        author: getAuthorName(l.created_by),
-        href: '/letters',
-        tone: 'bg-[#faf0d7] border-[#ead5a1]',
       })
     }
     for (const b of bucketItems) {
@@ -173,17 +159,11 @@ export function RandomMemoryModal() {
       })
     }
     for (const r of resources) {
+      if (r.section !== 'study' && r.section !== 'websites') continue
       list.push({
         id: `res-${r.id}`,
-        kindLabel:
-          r.section === 'study'
-            ? 'Study Gem'
-            : r.section === 'reading'
-              ? 'Reading Pick'
-              : r.section === 'drive'
-                ? 'Drive Resource'
-                : 'Saved Website',
-        emoji: r.section === 'drive' ? '☁️' : r.section === 'reading' ? '📖' : '🌐',
+        kindLabel: r.section === 'study' ? 'Study Gem' : 'Saved Website',
+        emoji: r.section === 'study' ? '📚' : '🌐',
         title: r.title,
         excerpt: r.description || r.url || 'A resource we wanted to keep close.',
         date: r.created_at,
@@ -193,7 +173,7 @@ export function RandomMemoryModal() {
       })
     }
     return list
-  }, [notes, letters, bucketItems, calendarEvents, resources, getAuthorName])
+  }, [notes, bucketItems, calendarEvents, resources, getAuthorName])
 
   return (
     <Modal

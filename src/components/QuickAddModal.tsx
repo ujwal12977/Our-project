@@ -22,8 +22,7 @@ import { Modal, PrimaryButton, SectionCategorySelect, SoftButton } from './ui'
 
 const TABS: { id: QuickAddKind; label: string; emoji: string }[] = [
   { id: 'note', label: 'Note', emoji: '📝' },
-  { id: 'letter', label: 'Letter', emoji: '💌' },
-  { id: 'resource', label: 'Resource', emoji: '🔗' },
+  { id: 'resource', label: 'Link / Study', emoji: '🔗' },
   { id: 'bucket', label: 'Bucket Item', emoji: '✨' },
   { id: 'event', label: 'Date', emoji: '📅' },
 ]
@@ -235,7 +234,6 @@ function QuickAddInner({
               >
                 <option value="study">📚 Study Corner</option>
                 <option value="websites">🌐 Websites & Resources</option>
-                <option value="drive">☁️ Google Drive</option>
               </select>
             </div>
             <div>

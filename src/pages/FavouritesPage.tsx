@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowUpRight, Heart } from 'lucide-react'
 import { useData } from '../contexts/DataContext'
 import type { ColorTone, FavouriteItemType } from '../types'
-import { cn, formatNiceDate, stripHtml } from '../lib/utils'
+import { cn, formatNiceDate } from '../lib/utils'
 import { Badge, EmptyState, FavouriteButton, SectionHeader } from '../components/ui'
 import { AuthorPill } from '../components/AuthorPill'
 
@@ -25,7 +25,6 @@ export function FavouritesPage() {
   const {
     favourites,
     notes,
-    letters,
     resources,
     bucketItems,
     calendarEvents,
@@ -54,26 +53,9 @@ export function FavouritesPage() {
             authorId: n.created_by,
           })
         }
-      } else if (f.item_type === 'letter') {
-        const l = letters.find((x) => x.id === f.item_id)
-        if (l) {
-          out.push({
-            favId: f.id,
-            itemType: 'letter',
-            itemId: l.id,
-            title: l.title,
-            excerpt: (l.body_text || stripHtml(l.body_html)).slice(0, 130),
-            date: l.written_date,
-            badge: l.visibility === 'private' ? 'Private Letter' : 'Letter',
-            emoji: '💌',
-            tone: 'lavender',
-            href: '/letters',
-            authorId: l.created_by,
-          })
-        }
       } else if (f.item_type === 'resource') {
         const r = resources.find((x) => x.id === f.item_id)
-        if (r) {
+        if (r && (r.section === 'study' || r.section === 'websites')) {
           out.push({
             favId: f.id,
             itemType: 'resource',
@@ -81,15 +63,8 @@ export function FavouritesPage() {
             title: r.title,
             excerpt: r.description || r.url || '',
             date: r.created_at,
-            badge:
-              r.section === 'study'
-                ? 'Study'
-                : r.section === 'reading'
-                  ? 'Reading'
-                  : r.section === 'drive'
-                    ? 'Google Drive'
-                    : 'Website',
-            emoji: r.section === 'drive' ? '☁️' : r.section === 'reading' ? '📖' : '🔗',
+            badge: r.section === 'study' ? 'Study' : 'Website',
+            emoji: r.section === 'study' ? '📚' : '🌐',
             tone: r.section === 'study' ? 'sage' : 'sky',
             href: `/${r.section}`,
             authorId: r.created_by,
@@ -132,7 +107,7 @@ export function FavouritesPage() {
       }
     }
     return out.filter((x) => filter === 'all' || x.itemType === filter)
-  }, [favourites, notes, letters, resources, bucketItems, calendarEvents, filter])
+  }, [favourites, notes, resources, bucketItems, calendarEvents, filter])
 
   return (
     <div>
@@ -147,8 +122,7 @@ export function FavouritesPage() {
         {[
           { id: 'all', label: 'All Favourites' },
           { id: 'note', label: '📝 Notes' },
-          { id: 'letter', label: '💌 Letters' },
-          { id: 'resource', label: '🔗 Resources' },
+          { id: 'resource', label: '🔗 Study & Websites' },
           { id: 'bucket_item', label: '✨ Bucket List' },
           { id: 'calendar_event', label: '📅 Dates' },
         ].map((p) => (

@@ -5,21 +5,20 @@ import { Lock } from 'lucide-react'
 import { useData } from '../contexts/DataContext'
 import type { FavouriteItemType, TimelineEntry } from '../types'
 import { TONE_STYLES } from '../lib/defaults'
-import { cn, formatNiceDate, stripHtml } from '../lib/utils'
+import { cn, formatNiceDate } from '../lib/utils'
 import { Badge, EmptyState, SectionHeader } from '../components/ui'
 import { AuthorPill } from '../components/AuthorPill'
 
 const KIND_FILTERS: { id: 'all' | FavouriteItemType; label: string; emoji: string }[] = [
   { id: 'all', label: 'Everything', emoji: '✨' },
   { id: 'note', label: 'Notes & Random', emoji: '📝' },
-  { id: 'letter', label: 'Letters', emoji: '💌' },
-  { id: 'resource', label: 'Resources', emoji: '🔗' },
+  { id: 'resource', label: 'Study & Websites', emoji: '🔗' },
   { id: 'bucket_item', label: 'Bucket List', emoji: '🗺️' },
   { id: 'calendar_event', label: 'Dates', emoji: '📅' },
 ]
 
 export function TimelinePage() {
-  const { notes, letters, resources, bucketItems, calendarEvents } = useData()
+  const { notes, resources, bucketItems, calendarEvents } = useData()
   const [filter, setFilter] = useState<'all' | FavouriteItemType>('all')
 
   const entries = useMemo<TimelineEntry[]>(() => {
@@ -39,40 +38,19 @@ export function TimelinePage() {
         badge: n.space === 'random' ? 'Random Stuff' : 'Note',
       })
     }
-    for (const l of letters) {
-      list.push({
-        id: `l-${l.id}`,
-        kind: 'letter',
-        title: l.title,
-        subtitle: (l.body_text || stripHtml(l.body_html)).slice(0, 140) || 'A written letter',
-        date: `${l.written_date}T12:00:00Z`,
-        icon: '💌',
-        tone: 'lavender',
-        href: '/letters',
-        authorId: l.created_by,
-        isPrivate: l.visibility === 'private',
-        badge: l.visibility === 'private' ? 'Private Letter' : 'Letter',
-      })
-    }
     for (const r of resources) {
+      if (r.section !== 'study' && r.section !== 'websites') continue
       list.push({
         id: `r-${r.id}`,
         kind: 'resource',
         title: r.title,
         subtitle: r.description || r.url || 'Saved resource',
         date: r.created_at,
-        icon: r.section === 'study' ? '📚' : r.section === 'reading' ? '📖' : r.section === 'drive' ? '☁️' : '🌐',
-        tone: r.section === 'study' ? 'sage' : r.section === 'drive' ? 'sky' : 'beige',
+        icon: r.section === 'study' ? '📚' : '🌐',
+        tone: r.section === 'study' ? 'sage' : 'beige',
         href: `/${r.section}`,
         authorId: r.created_by,
-        badge:
-          r.section === 'study'
-            ? 'Study Corner'
-            : r.section === 'reading'
-              ? 'Reading Corner'
-              : r.section === 'drive'
-                ? 'Google Drive'
-                : 'Website',
+        badge: r.section === 'study' ? 'Study Corner' : 'Website',
       })
     }
     for (const b of bucketItems) {
@@ -107,7 +85,7 @@ export function TimelinePage() {
     return list
       .filter((item) => filter === 'all' || item.kind === filter)
       .sort((a, b) => b.date.localeCompare(a.date))
-  }, [notes, letters, resources, bucketItems, calendarEvents, filter])
+  }, [notes, resources, bucketItems, calendarEvents, filter])
 
   // Group by Month Year
   const grouped = useMemo(() => {
