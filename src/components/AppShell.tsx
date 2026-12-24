@@ -47,6 +47,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     favourites,
     openQuickAdd,
     setRandomMemoryOpen,
+    error: dataError,
+    refresh: refreshData,
   } = useData()
   const navigate = useNavigate()
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -283,6 +285,19 @@ export function AppShell({ children }: { children: ReactNode }) {
             <NavLink to="/settings" className="underline hover:text-[#4a3f3a]">
               Setup guide
             </NavLink>
+          </div>
+        )}
+
+        {dataError && (
+          <div className="flex flex-wrap items-center justify-center gap-3 border-b border-[#e6c2c0] bg-[#fdf2f1] px-4 py-2.5 text-center text-xs font-semibold text-[#8a454c]">
+            <span>Couldn&apos;t sync with Supabase: {dataError}</span>
+            <button
+              type="button"
+              onClick={() => void refreshData()}
+              className="rounded-full border border-[#e6c2c0] bg-white px-3 py-0.5 text-[11px] font-bold hover:bg-[#f4dfde]"
+            >
+              Retry
+            </button>
           </div>
         )}
 

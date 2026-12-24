@@ -568,3 +568,27 @@ grant execute on function public.can_access_letter(uuid) to authenticated, servi
 -- Keep server-only passcode config completely inaccessible to client roles
 revoke all on public.world_config from anon, authenticated;
 grant select, insert, update, delete on public.world_config to service_role;
+
+-- =============================================================================
+-- 17. Enable Realtime Sync for cross-device updates (safe if already added)
+-- =============================================================================
+do $$
+declare
+  tbl text;
+begin
+  foreach tbl in array array[
+    'categories',
+    'resources',
+    'notes',
+    'letters',
+    'bucket_items',
+    'calendar_events',
+    'favourites'
+  ] loop
+    begin
+      execute format('alter publication supabase_realtime add table public.%I', tbl);
+    exception when duplicate_object then
+      null;
+    end;
+  end loop;
+end $$;

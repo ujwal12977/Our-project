@@ -586,7 +586,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       const existing = data.favourites.find((f) => f.item_type === itemType && f.item_id === itemId)
       if (isSupabaseConfigured && supabase) {
         if (existing) {
-          await supabase.from('favourites').delete().eq('id', existing.id)
+          const { error: delErr } = await supabase.from('favourites').delete().eq('id', existing.id)
+          if (delErr) throw new Error(delErr.message)
           setData((prev) => ({ ...prev, favourites: prev.favourites.filter((f) => f.id !== existing.id) }))
         } else {
           const { data: inserted, error: insErr } = await supabase
@@ -594,7 +595,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
             .insert({ user_id: userId, item_type: itemType, item_id: itemId })
             .select('*')
             .single()
-          if (!insErr && inserted) {
+          if (insErr) throw new Error(insErr.message)
+          if (inserted) {
             setData((prev) => ({ ...prev, favourites: [inserted as FavouriteItem, ...prev.favourites] }))
           }
         }

@@ -80,19 +80,23 @@ export function NotesPage({ space = 'notes' }: { space?: 'notes' | 'random' }) {
   }, [spaceNotes, activeCategory, search, sort, isFavourite])
 
   async function handleTogglePin(note: NoteItem) {
-    await saveNote(
-      {
-        space: note.space,
-        title: note.title,
-        content: note.content,
-        category_id: note.category_id,
-        paper_style: note.paper_style,
-        is_pinned: !note.is_pinned,
-        tags: note.tags,
-      },
-      note.id,
-    )
-    notify(note.is_pinned ? 'Unpinned note' : 'Pinned note to top 📌')
+    try {
+      await saveNote(
+        {
+          space: note.space,
+          title: note.title,
+          content: note.content,
+          category_id: note.category_id,
+          paper_style: note.paper_style,
+          is_pinned: !note.is_pinned,
+          tags: note.tags,
+        },
+        note.id,
+      )
+      notify(note.is_pinned ? 'Unpinned note' : 'Pinned note to top 📌')
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not update note', 'error')
+    }
   }
 
   async function handleDelete() {

@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Calendar, Check, ImagePlus, Pencil, Plus, Search, Sparkles, Trash2 } from 'lucide-react'
 import { useData } from '../contexts/DataContext'
 import { useToast } from '../contexts/ToastContext'
 import type { BucketItem, BucketPriority } from '../types'
 import { PRIORITY_META } from '../lib/defaults'
+import { dbGetSignedUrl } from '../lib/repository'
 import { cn, formatNiceDate, isValidHttpUrl, normalizeUrl } from '../lib/utils'
 import {
   Badge,
@@ -17,6 +18,31 @@ import {
   SectionHeader,
   SoftButton,
 } from '../components/ui'
+
+function SignedBucketImage({
+  item,
+  className,
+}: {
+  item: BucketItem
+  className?: string
+}) {
+  const [src, setSrc] = useState(item.image_url || '')
+
+  useEffect(() => {
+    let active = true
+    if (item.image_path) {
+      void dbGetSignedUrl(item.image_path).then((url) => {
+        if (active && url) setSrc(url)
+      })
+    }
+    return () => {
+      active = false
+    }
+  }, [item.image_path])
+
+  if (!src) return null
+  return <img src={src} alt={item.title} className={className} />
+}
 
 export function BucketListPage() {
   const {
@@ -144,8 +170,12 @@ export function BucketListPage() {
   }
 
   async function handleToggle(item: BucketItem) {
-    await toggleBucketComplete(item)
-    notify(item.is_completed ? 'Moved back to our list' : 'Yay! Memory checked off together 🎉')
+    try {
+      await toggleBucketComplete(item)
+      notify(item.is_completed ? 'Moved back to our list' : 'Yay! Memory checked off together 🎉')
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not update item', 'error')
+    }
   }
 
   async function handleDelete() {
@@ -312,11 +342,10 @@ export function BucketListPage() {
                   className="washi-tape washi-honey pointer-events-none absolute -top-2.5 left-1/2 h-4 w-16 -translate-x-1/2 rotate-1 opacity-80"
                   aria-hidden="true"
                 />
-                {item.image_url ? (
+                {item.image_url || item.image_path ? (
                   <div className="mb-3 overflow-hidden rounded border border-[#efe4d3] bg-[#f5ede2]">
-                    <img
-                      src={item.image_url}
-                      alt={item.title}
+                    <SignedBucketImage
+                      item={item}
                       className={cn(
                         'h-40 w-full object-cover transition duration-300 group-hover:scale-105',
                         item.is_completed && 'grayscale-[25%]',

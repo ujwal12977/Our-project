@@ -17,16 +17,22 @@ async function upsertTagIds(tagNames: string[], userId: string): Promise<string[
   const cleaned = Array.from(new Set(tagNames.map((t) => t.trim().toLowerCase()).filter(Boolean)))
   if (!cleaned.length) return []
 
-  const { data: existing } = await supabase.from('tags').select('id, name').in('name', cleaned)
+  const { data: existing, error: selErr } = await supabase.from('tags').select('id, name').in('name', cleaned)
+  if (selErr) throw new Error(selErr.message)
   const existingMap = new Map<string, string>((existing || []).map((r) => [r.name, r.id]))
 
   const missing = cleaned.filter((name) => !existingMap.has(name))
   if (missing.length) {
-    const { data: inserted } = await supabase
+    const { error: upsErr } = await supabase
       .from('tags')
-      .insert(missing.map((name) => ({ name, created_by: userId })))
-      .select('id, name')
-    for (const row of inserted || []) {
+      .upsert(
+        missing.map((name) => ({ name, created_by: userId })),
+        { onConflict: 'name', ignoreDuplicates: true },
+      )
+    if (upsErr) throw new Error(upsErr.message)
+    const { data: reloaded, error: reErr } = await supabase.from('tags').select('id, name').in('name', cleaned)
+    if (reErr) throw new Error(reErr.message)
+    for (const row of reloaded || []) {
       existingMap.set(row.name, row.id)
     }
   }
@@ -41,12 +47,14 @@ async function syncJoinTags(
   userId: string,
 ) {
   if (!supabase) return
-  await supabase.from(joinTable).delete().eq(fkColumn, itemId)
+  const { error: delErr } = await supabase.from(joinTable).delete().eq(fkColumn, itemId)
+  if (delErr) throw new Error(delErr.message)
   const tagIds = await upsertTagIds(tagNames, userId)
   if (!tagIds.length) return
-  await supabase
+  const { error: insErr } = await supabase
     .from(joinTable)
     .insert(tagIds.map((tag_id) => ({ [fkColumn]: itemId, tag_id })))
+  if (insErr) throw new Error(insErr.message)
 }
 
 export async function fetchAllSupabaseData(): Promise<AppDataSnapshot> {
@@ -89,7 +97,11 @@ export async function fetchAllSupabaseData(): Promise<AppDataSnapshot> {
     lettersRes.error ||
     bucketRes.error ||
     eventsRes.error ||
-    favRes.error
+    favRes.error ||
+    tagsRes.error ||
+    resTagsRes.error ||
+    noteTagsRes.error ||
+    letterTagsRes.error
 
   if (firstErr) {
     throw new Error(firstErr.message)
