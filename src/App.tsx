@@ -12,9 +12,6 @@ const ResourcesPage = lazy(() =>
   import('./pages/ResourcesPage').then((m) => ({ default: m.ResourcesPage })),
 )
 const NotesPage = lazy(() => import('./pages/NotesPage').then((m) => ({ default: m.NotesPage })))
-const BucketListPage = lazy(() =>
-  import('./pages/BucketListPage').then((m) => ({ default: m.BucketListPage })),
-)
 const CalendarPage = lazy(() =>
   import('./pages/CalendarPage').then((m) => ({ default: m.CalendarPage })),
 )
@@ -66,7 +63,7 @@ function ProtectedApp() {
           <Route path="/notes" element={<NotesPage space="notes" />} />
           <Route path="/random" element={<NotesPage space="random" />} />
           <Route path="/letters" element={<Navigate to="/" replace />} />
-          <Route path="/bucket-list" element={<BucketListPage />} />
+          <Route path="/bucket-list" element={<Navigate to="/" replace />} />
           <Route path="/calendar" element={<CalendarPage />} />
           <Route path="/timeline" element={<TimelinePage />} />
           <Route path="/favourites" element={<FavouritesPage />} />

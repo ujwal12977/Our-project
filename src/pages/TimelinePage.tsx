@@ -13,12 +13,11 @@ const KIND_FILTERS: { id: 'all' | FavouriteItemType; label: string; emoji: strin
   { id: 'all', label: 'Everything', emoji: '✨' },
   { id: 'note', label: 'Notes & Random', emoji: '📝' },
   { id: 'resource', label: 'Study & Websites', emoji: '🔗' },
-  { id: 'bucket_item', label: 'Bucket List', emoji: '🗺️' },
   { id: 'calendar_event', label: 'Dates', emoji: '📅' },
 ]
 
 export function TimelinePage() {
-  const { notes, resources, bucketItems, calendarEvents } = useData()
+  const { notes, resources, calendarEvents } = useData()
   const [filter, setFilter] = useState<'all' | FavouriteItemType>('all')
 
   const entries = useMemo<TimelineEntry[]>(() => {
@@ -53,20 +52,6 @@ export function TimelinePage() {
         badge: r.section === 'study' ? 'Study Corner' : 'Website',
       })
     }
-    for (const b of bucketItems) {
-      list.push({
-        id: `b-${b.id}`,
-        kind: 'bucket_item',
-        title: b.title,
-        subtitle: b.is_completed ? 'Checked off together! 🎉' : b.description || 'Added to our bucket list',
-        date: b.completed_at || b.created_at,
-        icon: b.is_completed ? '🎉' : '✨',
-        tone: 'sage',
-        href: '/bucket-list',
-        authorId: b.created_by,
-        badge: b.is_completed ? 'Completed Dream' : 'Bucket List',
-      })
-    }
     for (const ev of calendarEvents) {
       list.push({
         id: `e-${ev.id}`,
@@ -85,7 +70,7 @@ export function TimelinePage() {
     return list
       .filter((item) => filter === 'all' || item.kind === filter)
       .sort((a, b) => b.date.localeCompare(a.date))
-  }, [notes, resources, bucketItems, calendarEvents, filter])
+  }, [notes, resources, calendarEvents, filter])
 
   // Group by Month Year
   const grouped = useMemo(() => {

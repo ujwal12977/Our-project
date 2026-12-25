@@ -26,7 +26,6 @@ export function FavouritesPage() {
     favourites,
     notes,
     resources,
-    bucketItems,
     calendarEvents,
     toggleFavourite,
   } = useData()
@@ -70,23 +69,6 @@ export function FavouritesPage() {
             authorId: r.created_by,
           })
         }
-      } else if (f.item_type === 'bucket_item') {
-        const b = bucketItems.find((x) => x.id === f.item_id)
-        if (b) {
-          out.push({
-            favId: f.id,
-            itemType: 'bucket_item',
-            itemId: b.id,
-            title: b.title,
-            excerpt: b.description || (b.is_completed ? 'Completed together! 🎉' : 'Dream on our list'),
-            date: b.created_at,
-            badge: 'Bucket List',
-            emoji: '✨',
-            tone: 'honey',
-            href: '/bucket-list',
-            authorId: b.created_by,
-          })
-        }
       } else if (f.item_type === 'calendar_event') {
         const e = calendarEvents.find((x) => x.id === f.item_id)
         if (e) {
@@ -107,7 +89,7 @@ export function FavouritesPage() {
       }
     }
     return out.filter((x) => filter === 'all' || x.itemType === filter)
-  }, [favourites, notes, resources, bucketItems, calendarEvents, filter])
+  }, [favourites, notes, resources, calendarEvents, filter])
 
   return (
     <div>
@@ -123,7 +105,6 @@ export function FavouritesPage() {
           { id: 'all', label: 'All Favourites' },
           { id: 'note', label: '📝 Notes' },
           { id: 'resource', label: '🔗 Study & Websites' },
-          { id: 'bucket_item', label: '✨ Bucket List' },
           { id: 'calendar_event', label: '📅 Dates' },
         ].map((p) => (
           <button

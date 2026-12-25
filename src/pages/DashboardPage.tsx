@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { format } from 'date-fns'
 import {
   ArrowRight,
   CalendarDays,
   Heart,
   Plus,
-  Search,
   Shuffle,
   Sparkles,
 } from 'lucide-react'
@@ -23,7 +22,6 @@ export function DashboardPage() {
   const {
     resources,
     notes,
-    bucketItems,
     calendarEvents,
     favourites,
     openQuickAdd,
@@ -31,14 +29,11 @@ export function DashboardPage() {
     loadSampleInPreview,
   } = useData()
   const { notify } = useToast()
-  const navigate = useNavigate()
-  const [searchTerm, setSearchTerm] = useState('')
   const [todayFormatted] = useState(() => format(new Date(), 'EEEE, MMMM d, yyyy'))
 
   const totalItems =
     resources.filter((r) => r.section === 'study' || r.section === 'websites').length +
     notes.length +
-    bucketItems.length +
     calendarEvents.length
 
   const favCards = useMemo(() => {
@@ -52,16 +47,13 @@ export function DashboardPage() {
         if (r && (r.section === 'study' || r.section === 'websites')) {
           out.push({ id: f.id, title: r.title, kind: r.section, emoji: r.section === 'study' ? '📚' : '🌐', href: `/${r.section}` })
         }
-      } else if (f.item_type === 'bucket_item') {
-        const b = bucketItems.find((x) => x.id === f.item_id)
-        if (b) out.push({ id: f.id, title: b.title, kind: 'Bucket List', emoji: '✨', href: '/bucket-list' })
       } else if (f.item_type === 'calendar_event') {
         const e = calendarEvents.find((x) => x.id === f.item_id)
         if (e) out.push({ id: f.id, title: e.title, kind: 'Date', emoji: '📅', href: '/calendar' })
       }
     }
     return out.slice(0, 5)
-  }, [favourites, notes, resources, bucketItems, calendarEvents])
+  }, [favourites, notes, resources, calendarEvents])
 
   const upcomingEvents = useMemo(() => {
     return calendarEvents
@@ -74,33 +66,7 @@ export function DashboardPage() {
       .slice(0, 4)
   }, [calendarEvents])
 
-  const completedBucket = bucketItems.filter((b) => b.is_completed).length
-
   const shortcuts = [
-    {
-      to: '/notes',
-      emoji: '📝',
-      label: 'Notes',
-      sub: 'Movies, songs, thoughts & reminders',
-      count: notes.filter((n) => n.space === 'notes').length,
-      tone: 'bg-[#fdf2f1] border-[#ecc9c7]',
-    },
-    {
-      to: '/bucket-list',
-      emoji: '✨',
-      label: 'Bucket List',
-      sub: bucketItems.length ? `${completedBucket}/${bucketItems.length} dreams checked off` : 'Dreams & checklists together',
-      count: bucketItems.length,
-      tone: 'bg-[#e4edf2] border-[#c5d7e2]',
-    },
-    {
-      to: '/calendar',
-      emoji: '📅',
-      label: 'Calendar',
-      sub: 'Birthdays, anniversaries & plans',
-      count: calendarEvents.length,
-      tone: 'bg-[#f5e2d7] border-[#e6c5b3]',
-    },
     {
       to: '/study',
       emoji: '📚',
@@ -116,6 +82,22 @@ export function DashboardPage() {
       sub: 'Saved sites & handy tools',
       count: resources.filter((r) => r.section === 'websites').length,
       tone: 'bg-[#faf0d7] border-[#ead5a1]',
+    },
+    {
+      to: '/notes',
+      emoji: '📝',
+      label: 'Notes',
+      sub: 'Movies, songs, thoughts & reminders',
+      count: notes.filter((n) => n.space === 'notes').length,
+      tone: 'bg-[#fdf2f1] border-[#ecc9c7]',
+    },
+    {
+      to: '/calendar',
+      emoji: '📅',
+      label: 'Calendar',
+      sub: 'Birthdays, anniversaries & plans',
+      count: calendarEvents.length,
+      tone: 'bg-[#f5e2d7] border-[#e6c5b3]',
     },
     {
       to: '/random',
@@ -151,11 +133,6 @@ export function DashboardPage() {
     },
   ]
 
-  function handleSearch(e: React.FormEvent) {
-    e.preventDefault()
-    navigate(searchTerm.trim() ? `/search?q=${encodeURIComponent(searchTerm.trim())}` : '/search')
-  }
-
   return (
     <div className="space-y-7">
       {/* Cozy Hero Greeting */}
@@ -182,27 +159,10 @@ export function DashboardPage() {
             </h1>
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#6f5f57] sm:text-[15px]">
               Hi {profile?.avatar_emoji} <strong>{profile?.display_name || 'friend'}</strong> — one
-              cozy corner for our study links, notes, websites, bucket list, and every small thing
-              worth keeping.
+              cozy corner for our study links, websites, notes, dates, and every small thing worth
+              keeping.
             </p>
           </div>
-
-          <form onSubmit={handleSearch} className="relative max-w-xl">
-            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9b897f]" />
-            <input
-              type="search"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search notes, study links, websites, bucket list, dates..."
-              className="w-full rounded-full border-[1.5px] border-[#e6d9c7] bg-[#fffdf9]/95 py-3 pl-11 pr-24 text-sm text-[#4a3f3a] shadow-sm placeholder:text-[#a8988f] focus:border-[#d99b9b] focus:outline-none focus:ring-3 focus:ring-[#d99b9b]/20"
-            />
-            <button
-              type="submit"
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full bg-[#efe4d3] px-4 py-1.5 text-xs font-bold text-[#5b4d46] transition hover:bg-[#e3d2bc]"
-            >
-              Search
-            </button>
-          </form>
 
           <div className="flex flex-wrap items-center gap-2.5">
             <PrimaryButton onClick={() => openQuickAdd('note')}>
@@ -242,7 +202,7 @@ export function DashboardPage() {
         </div>
       )}
 
-      {/* Tab Shortcuts */}
+      {/* Tab Shortcuts — Study Corner & Websites at top */}
       <section>
         <div className="mb-3.5 flex items-baseline justify-between">
           <h2 className="font-hand text-3xl font-bold leading-none text-[#4a3f3a]">
@@ -250,7 +210,7 @@ export function DashboardPage() {
           </h2>
           <p className="text-xs text-[#8c786e]">Jump right into any corner</p>
         </div>
-        <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
           {shortcuts.map((tile) => (
             <Link
               key={tile.to}
@@ -357,7 +317,7 @@ export function DashboardPage() {
           </div>
           {favCards.length === 0 ? (
             <p className="rounded-xl border border-dashed border-[#e3d2bc] bg-[#fdf8f1] p-5 text-center text-xs text-[#7f6e65]">
-              Tap the little heart on any note, link, or dream to keep it close here ♡
+              Tap the little heart on any note, link, or date to keep it close here ♡
             </p>
           ) : (
             <ul className="space-y-2">

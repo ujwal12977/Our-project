@@ -109,7 +109,6 @@ export function RandomMemoryModal() {
     randomMemoryOpen,
     setRandomMemoryOpen,
     notes,
-    bucketItems,
     calendarEvents,
     resources,
     getAuthorName,
@@ -128,21 +127,6 @@ export function RandomMemoryModal() {
         author: getAuthorName(n.created_by),
         href: n.space === 'random' ? '/random' : '/notes',
         tone: 'bg-[#fdf2f1] border-[#ecc9c7]',
-      })
-    }
-    for (const b of bucketItems) {
-      list.push({
-        id: `bucket-${b.id}`,
-        kindLabel: b.is_completed ? 'Completed Dream' : 'Bucket List Wish',
-        emoji: b.is_completed ? '🎉' : '✨',
-        title: b.title,
-        excerpt:
-          b.description ||
-          (b.is_completed ? 'We crossed this one off together!' : 'Waiting for the right day.'),
-        date: b.completed_at || b.target_date || b.created_at,
-        author: getAuthorName(b.created_by),
-        href: '/bucket-list',
-        tone: 'bg-[#e4eae0] border-[#c8d4c1]',
       })
     }
     for (const e of calendarEvents) {
@@ -173,7 +157,7 @@ export function RandomMemoryModal() {
       })
     }
     return list
-  }, [notes, bucketItems, calendarEvents, resources, getAuthorName])
+  }, [notes, calendarEvents, resources, getAuthorName])
 
   return (
     <Modal

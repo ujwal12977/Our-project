@@ -23,7 +23,6 @@ import { Modal, PrimaryButton, SectionCategorySelect, SoftButton } from './ui'
 const TABS: { id: QuickAddKind; label: string; emoji: string }[] = [
   { id: 'note', label: 'Note', emoji: '📝' },
   { id: 'resource', label: 'Link / Study', emoji: '🔗' },
-  { id: 'bucket', label: 'Bucket Item', emoji: '✨' },
   { id: 'event', label: 'Date', emoji: '📅' },
 ]
 

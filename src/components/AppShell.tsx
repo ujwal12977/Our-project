@@ -2,7 +2,6 @@ import { useState, type ReactNode } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import {
   CalendarDays,
-  CheckSquare,
   Clock,
   Globe,
   GraduationCap,
@@ -38,7 +37,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const {
     resources,
     notes,
-    bucketItems,
     calendarEvents,
     favourites,
     openQuickAdd,
@@ -53,7 +51,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const navItems: NavItem[] = [
     { to: '/', label: 'Home', icon: Home, group: 'main' },
     { to: '/notes', label: 'Notes', icon: StickyNote, count: notes.filter((n) => n.space === 'notes').length, group: 'main' },
-    { to: '/bucket-list', label: 'Bucket List', icon: CheckSquare, count: bucketItems.filter((b) => !b.is_completed).length, group: 'main' },
     { to: '/calendar', label: 'Calendar', icon: CalendarDays, count: calendarEvents.length, group: 'main' },
     { to: '/study', label: 'Study Corner', icon: GraduationCap, count: resources.filter((r) => r.section === 'study').length, group: 'keep' },
     { to: '/websites', label: 'Websites', icon: Globe, count: resources.filter((r) => r.section === 'websites').length, group: 'keep' },
@@ -320,7 +317,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           { to: '/', label: 'Home', icon: Home },
           { to: '/notes', label: 'Notes', icon: StickyNote },
           { to: '/study', label: 'Study', icon: GraduationCap },
-          { to: '/bucket-list', label: 'Bucket', icon: CheckSquare },
+          { to: '/websites', label: 'Websites', icon: Globe },
           { to: '/calendar', label: 'Dates', icon: CalendarDays },
         ].map(({ to, label, icon: Icon }) => (
           <NavLink

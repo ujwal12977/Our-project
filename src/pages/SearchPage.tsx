@@ -23,7 +23,7 @@ interface SearchHit {
 export function SearchPage() {
   const [params, setParams] = useSearchParams()
   const query = params.get('q') || ''
-  const { notes, resources, bucketItems, calendarEvents, getCategory } = useData()
+  const { notes, resources, calendarEvents, getCategory } = useData()
 
   const hits = useMemo<SearchHit[]>(() => {
     const q = query.trim().toLowerCase()
@@ -65,22 +65,6 @@ export function SearchPage() {
         })
       }
     }
-    for (const b of bucketItems) {
-      const hay = `${b.title} ${b.description} ${getCategory(b.category_id)?.name || ''}`.toLowerCase()
-      if (hay.includes(q)) {
-        out.push({
-          id: `b-${b.id}`,
-          title: b.title,
-          excerpt: b.description || (b.is_completed ? 'Completed!' : 'Bucket list dream'),
-          kind: 'Bucket List',
-          emoji: '✨',
-          tone: 'honey',
-          href: '/bucket-list',
-          date: b.created_at,
-          authorId: b.created_by,
-        })
-      }
-    }
     for (const e of calendarEvents) {
       const hay = `${e.title} ${e.description} ${e.location} ${e.event_type}`.toLowerCase()
       if (hay.includes(q)) {
@@ -98,14 +82,14 @@ export function SearchPage() {
       }
     }
     return out
-  }, [query, notes, resources, bucketItems, calendarEvents, getCategory])
+  }, [query, notes, resources, calendarEvents, getCategory])
 
   return (
     <div>
       <SectionHeader
         emoji="🔍"
         title="Global Search"
-        subtitle="Find any note, letter, quote, study link, Drive folder, bucket-list dream, or special date."
+        subtitle="Find any note, study link, website, random memory, or special date."
         accentTone="sky"
       />
 
